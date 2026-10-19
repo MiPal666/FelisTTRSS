@@ -13,7 +13,7 @@ Recovery policy in this test:
 - before recovery, rename .mozilla to .mozilla.recovery-YYYYMMDD-hhmmss
   instead of deleting it.
 
-0.1.15-0.3 adds the Read later changes, preserving the same local
+0.1.15-0.4 keeps the Read later changes and fixes its main-page total count, preserving the same local
 WebView diagnostics. This is a private test build, NOT the public RPM.
 The public build will be prepared from the tested functional changes.
 

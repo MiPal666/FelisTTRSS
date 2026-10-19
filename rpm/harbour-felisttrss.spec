@@ -14,7 +14,7 @@ Name:       harbour-felisttrss
 %{?qtc_builddir:%define _builddir %qtc_builddir}
 Summary:    FelisTTRSS
 Version:    0.1.15
-Release:    0.3
+Release:    0.4
 Group:      Applications/Internet
 License:    GPLv2+
 URL:        https://github.com/MiPal666/FelisTTRSS

@@ -13,7 +13,7 @@ sfdk build
 For private 0.1.15 diagnostic testing the expected RPM name is:
 
 ```text
-harbour-felisttrss-0.1.15-0.3.<arch>.rpm
+harbour-felisttrss-0.1.15-0.4.<arch>.rpm
 ```
 
 Do not publish the private debug RPM. The planned public release will have

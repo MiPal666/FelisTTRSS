@@ -1,3 +1,8 @@
+* Mon Oct 19 2026 FelisTTRSS 0.1.15-0.4 (private diagnostic test)
+- show the total number of starred articles next to Read later
+- keep the Read later count independent of read/unread state
+- retain all 0.1.15-0.3 Read later behavior and WebView diagnostics
+
 * Mon Oct 19 2026 FelisTTRSS 0.1.15-0.3 (private diagnostic test)
 - storing an article in Read later also marks it read on the TT-RSS server
 - Read later shows all starred items, independently of read/unread status
