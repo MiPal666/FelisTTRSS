@@ -12,3 +12,18 @@ Recovery policy in this test:
 - otherwise wait for 3 consecutive incomplete starts;
 - before recovery, rename .mozilla to .mozilla.recovery-YYYYMMDD-hhmmss
   instead of deleting it.
+
+0.1.15-0.3 adds the Read later changes, preserving the same local
+WebView diagnostics. This is a private test build, NOT the public RPM.
+The public build will be prepared from the tested functional changes.
+
+Read later smoke tests:
+1. In Unread, star one article: it becomes read and disappears immediately.
+2. In Unread, select multiple articles and tap the star: they disappear and
+   the bottom selection drawer closes.
+3. In Read later, verify starred read articles are present even after restart.
+4. Select multiple starred articles in Read later: only the star action shows;
+   unstar them and verify they disappear without deletion.
+5. Switch a normal feed to All articles: starred and unstarred read items
+   remain visible alongside unread articles.
+6. Disable the network during a star action and check the reported state.

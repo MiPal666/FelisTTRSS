@@ -1,3 +1,11 @@
+* Mon Oct 19 2026 FelisTTRSS 0.1.15-0.3 (private diagnostic test)
+- storing an article in Read later also marks it read on the TT-RSS server
+- Read later shows all starred items, independently of read/unread status
+- unstarred entries disappear from Read later without deleting articles
+- unread-only views hide starred articles; All articles retains them
+- bulk star action closes selection and removes affected rows from Unread
+- keep all existing 0.1.15 WebView startup diagnostics for private testing
+
 * Sat Oct 17 2026 Michal Kasik <FelisTTRSS> 0.1.15-1
 - add startup diagnostics for rare Sailfish WebEngine profile failures (private test build)
 - recover only after three consecutive incomplete starts or an explicit prefs/profile mismatch
