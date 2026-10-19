@@ -23,9 +23,12 @@ WebViewPage {
         if (initialLoadStarted || !WebEngine.initialized)
             return
 
+        QMLUtils.logDiagnostic("WebBrowser startInitialLoad initialized=" + WebEngine.initialized)
+
         // Clear browsing data through the WebEngine itself.  Deleting the
         // .mozilla profile breaks Sailfish WebView one-time preferences.
         if (settings.browserClearDataOnNextStart) {
+            QMLUtils.logDiagnostic("WebBrowser requested one-shot cookies/site-data/cache clear")
             WebEngine.notifyObservers("clear-private-data", "cookies-and-site-data")
             WebEngine.notifyObservers("clear-private-data", "cache")
             settings.browserClearDataOnNextStart = false
@@ -34,6 +37,7 @@ WebViewPage {
         initialLoadStarted = true
         if (browserPage.initialUrl.toString().length > 0) {
             console.log("FelisTTRSS browser requested URL:", browserPage.initialUrl)
+            QMLUtils.logDiagnostic("WebBrowser requested URL=" + browserPage.initialUrl)
             // One-shot assignment, not a permanent QML binding.  Redirects
             // performed by the website are therefore free to update the URL.
             webView.url = browserPage.initialUrl
@@ -62,7 +66,10 @@ WebViewPage {
 
     Connections {
         target: WebEngine
-        onInitialized: browserPage.startInitialLoad()
+        onInitialized: {
+            QMLUtils.logDiagnostic("WebEngine initialized signal received")
+            browserPage.startInitialLoad()
+        }
     }
 
     Timer {
@@ -84,15 +91,22 @@ WebViewPage {
         privateMode: false
 
         onDomContentLoadedChanged: {
-            if (domContentLoaded)
+            if (domContentLoaded) {
+                QMLUtils.logDiagnostic("WebBrowser DOM loaded URL=" + url)
                 textZoomTimer.restart()
+            }
         }
         onLoadedChanged: {
-            if (loaded)
+            if (loaded) {
                 console.log("FelisTTRSS browser final URL:", url)
+                QMLUtils.logDiagnostic("WebBrowser final URL=" + url)
+            }
         }
 
-        Component.onCompleted: browserPage.startInitialLoad()
+        Component.onCompleted: {
+            QMLUtils.logDiagnostic("WebView component completed initialUrl=" + browserPage.initialUrl)
+            browserPage.startInitialLoad()
+        }
     }
 
     // Fixed controls deliberately avoid PullDownMenu/WebViewFlickable: their

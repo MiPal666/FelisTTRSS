@@ -32,6 +32,16 @@ class QMLUtils : public QObject
 public:
     static QMLUtils *instance();
 
+    // WebEngine startup recovery.  prepareWebEngineProfileRecovery() is
+    // called before QML is loaded; markStartupSuccessful() is called by the
+    // root QML after the application has stayed alive for a few seconds.
+    void prepareWebEngineProfileRecovery();
+    Q_INVOKABLE void markStartupSuccessful();
+
+    // Private diagnostic build helper.  The log stays on the device and is
+    // never uploaded anywhere by FelisTTRSS.
+    Q_INVOKABLE void logDiagnostic(const QString &message);
+
     // Share a link using Harmattan Share UI
     Q_INVOKABLE void share(const QString &link, const QString &title = QString());
 

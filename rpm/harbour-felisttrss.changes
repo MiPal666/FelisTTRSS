@@ -1,3 +1,10 @@
+* Sat Oct 17 2026 Michal Kasik <FelisTTRSS> 0.1.15-1
+- add startup diagnostics for rare Sailfish WebEngine profile failures (private test build)
+- recover only after three consecutive incomplete starts or an explicit prefs/profile mismatch
+- move a suspect WebEngine profile aside instead of deleting it in the diagnostic build
+- preserve Tiny Tiny RSS credentials and FelisTTRSS settings during browser-profile recovery
+- recreate WebEngine one-shot preferences when the Gecko profile is missing
+
 * Thu Sep 24 2026 Michal Kasik <FelisTTRSS> 0.1.14-1
 - load feed icons using the current Tiny Tiny RSS public feed_icon endpoint
 - retain a legacy icon URL fallback for older Tiny Tiny RSS servers

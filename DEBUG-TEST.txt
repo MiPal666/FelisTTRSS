@@ -1,0 +1,14 @@
+FelisTTRSS 0.1.15 startup recovery debug test 2
+
+Private diagnostic build. It writes a local-only diagnostic log to:
+~/.local/share/cz.feliscatus/felisttrss/felisttrss-debug.log
+
+The log includes startup/profile state, the configured tt-rss server URL
+(with URL userinfo/password stripped), and requested/final WebView URLs.
+No data is uploaded anywhere.
+
+Recovery policy in this test:
+- prefs marker exists but .mozilla is missing: repair immediately;
+- otherwise wait for 3 consecutive incomplete starts;
+- before recovery, rename .mozilla to .mozilla.recovery-YYYYMMDD-hhmmss
+  instead of deleting it.

@@ -27,9 +27,24 @@ import "../models" 1.0
 
 ApplicationWindow {
     id: rootWindow
-    readonly property string appVersion: "0.1.14"
+    readonly property string appVersion: "0.1.15"
     initialPage: Component { MainPage { } }
     cover: Qt.resolvedUrl("cover/SimpleCover.qml")
+
+    // Leave a short startup guard in place long enough to catch an early
+    // WebEngine-related crash/hang.  Once the main UI has stayed alive for
+    // five seconds, the next launch must not perform browser-profile recovery.
+    Timer {
+        interval: 5000
+        running: true
+        repeat: false
+        onTriggered: {
+            QMLUtils.logDiagnostic("main UI alive for 5 seconds")
+            QMLUtils.markStartupSuccessful()
+        }
+    }
+
+    Component.onCompleted: QMLUtils.logDiagnostic("root ApplicationWindow completed")
 
     function getTTRSS() {
         return TTRss;
