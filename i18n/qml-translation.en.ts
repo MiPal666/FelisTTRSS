@@ -97,7 +97,92 @@
         <source>The source code is available at %1.</source>
         <translation>The source code is available at %1.</translation>
     </message>
-</context>
+        <message>
+            <location filename="../qml/ttrss/sailfish/pages/AboutPage.qml" />
+            <source>About</source>
+            <translation>About</translation>
+        </message>
+        <message>
+            <location filename="../qml/ttrss/sailfish/pages/AboutPage.qml" />
+            <source>Version %1</source>
+            <translation>Version %1</translation>
+        </message>
+        <message>
+            <location filename="../qml/ttrss/sailfish/pages/AboutPage.qml" />
+            <source>Tiny Tiny RSS client for Sailfish OS</source>
+            <translation>Tiny Tiny RSS client for Sailfish OS</translation>
+        </message>
+        <message>
+            <location filename="../qml/ttrss/sailfish/pages/AboutPage.qml" />
+            <source>FelisTTRSS is based on the original TTRss application by Hauke Schade.</source>
+            <translation>FelisTTRSS is based on the original TTRss application by Hauke Schade.</translation>
+        </message>
+        <message>
+            <location filename="../qml/ttrss/sailfish/pages/AboutPage.qml" />
+            <source>Current maintenance</source>
+            <translation>Current maintenance</translation>
+        </message>
+        <message>
+            <location filename="../qml/ttrss/sailfish/pages/AboutPage.qml" />
+            <source>FelisTTRSS modifications by Michal with the assistance of Klára (AI).</source>
+            <translation>FelisTTRSS modifications by Michal with the assistance of Klára (AI).</translation>
+        </message>
+        <message>
+            <location filename="../qml/ttrss/sailfish/pages/AboutPage.qml" />
+            <source>FelisTTRSS project</source>
+            <translation>FelisTTRSS project</translation>
+        </message>
+        <message>
+            <location filename="../qml/ttrss/sailfish/pages/AboutPage.qml" />
+            <source>FelisTTRSS source code and issue tracker are available at %1.</source>
+            <translation>FelisTTRSS source code and issue tracker are available at %1.</translation>
+        </message>
+        <message>
+            <location filename="../qml/ttrss/sailfish/pages/AboutPage.qml" />
+            <source>GitHub repository</source>
+            <translation>GitHub repository</translation>
+        </message>
+        <message>
+            <location filename="../qml/ttrss/sailfish/pages/AboutPage.qml" />
+            <source>More Felis applications</source>
+            <translation>More Felis applications</translation>
+        </message>
+        <message>
+            <location filename="../qml/ttrss/sailfish/pages/AboutPage.qml" />
+            <source>Original application</source>
+            <translation>Original application</translation>
+        </message>
+        <message>
+            <location filename="../qml/ttrss/sailfish/pages/AboutPage.qml" />
+            <source>Original project</source>
+            <translation>Original project</translation>
+        </message>
+        <message>
+            <location filename="../qml/ttrss/sailfish/pages/AboutPage.qml" />
+            <source>Original contributors</source>
+            <translation>Original contributors</translation>
+        </message>
+        <message>
+            <location filename="../qml/ttrss/sailfish/pages/AboutPage.qml" />
+            <source>No analytics or telemetry. Login credentials are stored locally in the application configuration, which FelisTTRSS itself does not encrypt. The embedded browser stores cookies, site data and cache. Feed content and web pages may contact external websites.</source>
+            <translation>No analytics or telemetry. Login credentials are stored locally in the application configuration, which FelisTTRSS itself does not encrypt. The embedded browser stores cookies, site data and cache. Feed content and web pages may contact external websites.</translation>
+        </message>
+        <message>
+            <location filename="../qml/ttrss/sailfish/pages/AboutPage.qml" />
+            <source>FelisTTRSS is free software distributed under the GNU GPL version 2 or later and comes with absolutely no warranty. See the License for details.</source>
+            <translation>FelisTTRSS is free software distributed under the GNU GPL version 2 or later and comes with absolutely no warranty. See the License for details.</translation>
+        </message>
+        <message>
+            <location filename="../qml/ttrss/sailfish/pages/AboutPage.qml" />
+            <source>Google Material Icons are licensed under Apache License 2.0. Third-party components retain their own licenses.</source>
+            <translation>Google Material Icons are licensed under Apache License 2.0. Third-party components retain their own licenses.</translation>
+        </message>
+        <message>
+            <location filename="../qml/ttrss/sailfish/pages/AboutPage.qml" />
+            <source>The original project source code is available at %1.</source>
+            <translation>The original project source code is available at %1.</translation>
+        </message>
+    </context>
 <context>
     <name>AddSubscription</name>
     <message>

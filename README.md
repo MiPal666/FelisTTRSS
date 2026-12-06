@@ -7,6 +7,8 @@ It is a Sailfish-focused derivative of the original **TTRss** application by
 Hauke Schade (`cnlpete`). The original project is available at
 https://github.com/cnlpete/ttrss.
 
+Current stable release: **1.0.0** (RPM **1.0.0-1**, aarch64).
+
 ## Highlights
 
 - categories, feeds and article lists
@@ -75,4 +77,9 @@ fall back to English until translated.
 
 FelisTTRSS is free software distributed under the GNU General Public License,
 version 2 or, at your option, any later version (**GPL-2.0-or-later**).
-See [LICENSE.txt](LICENSE.txt).
+See [LICENSE.txt](LICENSE.txt). Google Material Icons are licensed under
+[Apache License 2.0](images/resources/material/LICENSE).
+
+FelisTTRSS modifications by Michal with the assistance of Klára (AI).
+
+More Felis applications: https://apps.feliscatus.cz

@@ -1,10 +1,10 @@
 Name: harbour-felisttrss
 Summary: FelisTTRSS
-Version: 0.1.15
+Version: 1.0.0
 Release: 1
 Group: Applications/Internet
 URL: https://github.com/MiPal666/FelisTTRSS
-License: GPLv2+
+License: GPL-2.0-or-later AND Apache-2.0
 Sources:
 - '%{name}-%{version}.tar.bz2'
 Description: |-

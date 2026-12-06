@@ -1,3 +1,9 @@
+* Sun Dec 06 2026 Michal Kasik <FelisTTRSS> 1.0.0-1
+- standardize About, retaining original author and contributor credits
+- display version and release dynamically from RPM build metadata
+- update Czech and English About translations and include license files in RPM
+- no changes to RSS, WebView, authentication or diagnostic behavior
+
 * Mon Oct 19 2026 Michal Kasik <FelisTTRSS> 0.1.15-1
 - revise Read later workflow: starring an article also marks it read
 - hide starred articles from unread views while keeping them visible in All

@@ -66,20 +66,30 @@ Page {
             spacing: Theme.paddingMedium
 
             PageHeader {
-                title: "FelisTTRSS " + rootWindow.appVersion
+                title: qsTr("About")
             }
 
             Image {
-                source: Qt.resolvedUrl("/usr/share/icons/hicolor/86x86/"
+                source: Qt.resolvedUrl("/usr/share/icons/hicolor/256x256/"
                                        + "apps/harbour-felisttrss.png")
                 anchors.horizontalCenter: parent.horizontalCenter
+                width: Math.min(parent.width, Theme.itemSizeHuge * 1.4)
+                height: width
+                fillMode: Image.PreserveAspectFit
+                smooth: true
             }
+
+            SectionHeader { text: "FelisTTRSS" }
 
             Label {
                 width: parent.width
-                horizontalAlignment: Text.AlignHCenter
+                font.pixelSize: Theme.fontSizeSmall
+                text: qsTr("Version %1").arg(rootWindow.appVersion)
+            }
+            Label {
+                width: parent.width
                 wrapMode: Text.WrapAtWordBoundaryOrAnywhere
-                font.pixelSize: Theme.fontSizeMedium
+                font.pixelSize: Theme.fontSizeSmall
                 text: qsTr("Tiny Tiny RSS client for Sailfish OS")
             }
 
@@ -99,6 +109,12 @@ Page {
                 font.pixelSize: Theme.fontSizeSmall
                 text: "Michal Kasík / Feliscatus (2026)"
             }
+            Label {
+                width: parent.width
+                wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                font.pixelSize: Theme.fontSizeSmall
+                text: qsTr("FelisTTRSS modifications by Michal with the assistance of Klára (AI).")
+            }
 
 
             SectionHeader {
@@ -114,10 +130,14 @@ Page {
                 onLinkActivated: Qt.openUrlExternally(link)
             }
             Button {
-                width: parent.width / 2
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: qsTr("GitHub repository")
                 onClicked: Qt.openUrlExternally("https://github.com/MiPal666/FelisTTRSS")
+            }
+            Button {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: qsTr("More Felis applications")
+                onClicked: Qt.openUrlExternally("https://apps.feliscatus.cz")
             }
 
             SectionHeader {
@@ -130,7 +150,6 @@ Page {
                 text: "Copyright © 2012–2020 Hauke Schade"
             }
             Button {
-                width: parent.width / 2
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: qsTr("Original project")
                 onClicked: Qt.openUrlExternally(constant.sourceRepoSite)
@@ -151,13 +170,45 @@ Page {
             }
 
             SectionHeader {
-                text: qsTr("Legal Notice")
+                text: qsTr("Privacy Policy")
+            }
+            Label {
+                width: parent.width
+                wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                font.pixelSize: Theme.fontSizeSmall
+                text: qsTr("No analytics or telemetry. Login credentials are stored locally in the application configuration, which FelisTTRSS itself does not encrypt. The embedded browser stores cookies, site data and cache. Feed content and web pages may contact external websites.")
+            }
+            Button {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: qsTr("Privacy Policy")
+                onClicked: pageStack.push(Qt.resolvedUrl("TextPage.qml"), {
+                    mytitle: qsTr("Privacy Policy"),
+                    mydata: [["", PrivacyPolicy.sec1], ["", PrivacyPolicy.sec2]]
+                })
+            }
+
+            SectionHeader {
+                text: qsTr("License")
             }
             Label {
                 width: parent.width
                 wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                 font.pixelSize: Theme.fontSizeSmall
                 text: qsTr("FelisTTRSS is free software distributed under the GNU GPL version 2 or later and comes with absolutely no warranty. See the License for details.")
+            }
+            Label {
+                width: parent.width
+                wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                font.pixelSize: Theme.fontSizeSmall
+                text: qsTr("Google Material Icons are licensed under Apache License 2.0. Third-party components retain their own licenses.")
+            }
+            Button {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: qsTr("Full License")
+                onClicked: pageStack.push(Qt.resolvedUrl("TextPage.qml"), {
+                    mytitle: qsTr("License"),
+                    mydata: [["", License.brief], [qsTr("Full License"), License.full]]
+                })
             }
             Label {
                 width: parent.width

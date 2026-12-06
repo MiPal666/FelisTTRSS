@@ -13,10 +13,10 @@ Name:       harbour-felisttrss
 %{!?qtc_make:%define qtc_make make}
 %{?qtc_builddir:%define _builddir %qtc_builddir}
 Summary:    FelisTTRSS
-Version:    0.1.15
+Version:    1.0.0
 Release:    1
 Group:      Applications/Internet
-License:    GPLv2+
+License:    GPL-2.0-or-later AND Apache-2.0
 URL:        https://github.com/MiPal666/FelisTTRSS
 Source0:    %{name}-%{version}.tar.bz2
 Source100:  harbour-felisttrss.yaml
@@ -54,6 +54,9 @@ Icon: https://raw.githubusercontent.com/MiPal666/FelisTTRSS/main/images/icons/25
 
 %build
 # >> build pre
+# Refresh changed catalogs before rcc embeds them into the executable.
+lrelease i18n/qml-translation.cs.ts
+lrelease i18n/qml-translation.en.ts
 # << build pre
 
 %qtc_qmake5  \
@@ -90,4 +93,6 @@ desktop-file-install --delete-original       \
 %{_datadir}/icons/hicolor/172x172/apps/%{name}.png
 %{_datadir}/icons/hicolor/256x256/apps/%{name}.png
 # >> files
+%license LICENSE.txt images/resources/material/LICENSE
+%doc README.md BUILDING.md CONTRIBUTORS.md PRIVACY.md images/resources/material/Readme.md
 # << files

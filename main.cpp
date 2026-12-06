@@ -42,7 +42,7 @@ Q_DECL_EXPORT int main(int argc, char *argv[])
     QQuickView *viewer = SailfishApp::createView();
     viewer->engine()->setNetworkAccessManagerFactory(MyNetworkManager::instance());
     viewer->rootContext()->setContextProperty("network", MyNetworkManager::instance());
-    viewer->rootContext()->setContextProperty("APP_VERSION", APP_VERSION);
+    viewer->rootContext()->setContextProperty("APP_VERSION", QStringLiteral(APP_VERSION));
     viewer->rootContext()->setContextProperty("QMLUtils", QMLUtils::instance());
     viewer->rootContext()->setContextProperty("settings", Settings::instance());
 

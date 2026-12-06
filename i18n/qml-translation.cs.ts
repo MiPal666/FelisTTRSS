@@ -156,6 +156,36 @@
             <source>GitHub repository</source>
             <translation>Repozitář GitHub</translation>
         </message>
+        <message>
+            <location filename="../qml/ttrss/sailfish/pages/AboutPage.qml" />
+            <source>About</source>
+            <translation>O aplikaci</translation>
+        </message>
+        <message>
+            <location filename="../qml/ttrss/sailfish/pages/AboutPage.qml" />
+            <source>Version %1</source>
+            <translation>Verze %1</translation>
+        </message>
+        <message>
+            <location filename="../qml/ttrss/sailfish/pages/AboutPage.qml" />
+            <source>FelisTTRSS modifications by Michal with the assistance of Klára (AI).</source>
+            <translation>Úpravy vytvořil Michal s pomocí Kláry (AI).</translation>
+        </message>
+        <message>
+            <location filename="../qml/ttrss/sailfish/pages/AboutPage.qml" />
+            <source>More Felis applications</source>
+            <translation>Další aplikace Felis</translation>
+        </message>
+        <message>
+            <location filename="../qml/ttrss/sailfish/pages/AboutPage.qml" />
+            <source>No analytics or telemetry. Login credentials are stored locally in the application configuration, which FelisTTRSS itself does not encrypt. The embedded browser stores cookies, site data and cache. Feed content and web pages may contact external websites.</source>
+            <translation>Bez analytiky a telemetrie. Přihlašovací údaje jsou uloženy lokálně v konfiguraci aplikace, kterou FelisTTRSS sama nešifruje. Integrovaný prohlížeč ukládá cookies, data webů a mezipaměť. Obsah kanálů a webové stránky mohou kontaktovat externí weby.</translation>
+        </message>
+        <message>
+            <location filename="../qml/ttrss/sailfish/pages/AboutPage.qml" />
+            <source>Google Material Icons are licensed under Apache License 2.0. Third-party components retain their own licenses.</source>
+            <translation>Ikony Google Material Icons jsou licencovány pod Apache License 2.0. Komponenty třetích stran si zachovávají vlastní licence.</translation>
+        </message>
     </context>
     <context>
         <name>AddSubscription</name>
