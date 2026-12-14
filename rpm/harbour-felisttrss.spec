@@ -13,8 +13,8 @@ Name:       harbour-felisttrss
 %{!?qtc_make:%define qtc_make make}
 %{?qtc_builddir:%define _builddir %qtc_builddir}
 Summary:    FelisTTRSS
-Version:    1.0.0
-Release:    1
+Version:    1.0.1
+Release:    0.1
 Group:      Applications/Internet
 License:    GPL-2.0-or-later AND Apache-2.0
 URL:        https://github.com/MiPal666/FelisTTRSS
@@ -26,6 +26,7 @@ Requires:   qt5-plugin-imageformat-ico
 BuildRequires:  pkgconfig(Qt5Quick)
 BuildRequires:  pkgconfig(Qt5Qml)
 BuildRequires:  pkgconfig(Qt5Core)
+BuildRequires:  pkgconfig(Qt5Network)
 BuildRequires:  pkgconfig(sailfishapp) >= 0.0.10
 BuildRequires:  sailfish-components-webview-qt5
 BuildRequires:  qt5-qttools-linguist

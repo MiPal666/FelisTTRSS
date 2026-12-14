@@ -347,7 +347,6 @@ Page {
 
             if (!content.match(/<body>/gi)) {
                 // not yet html, detect urls
-                console.log('doing link detection on ' + content)
 
                 var regex = /(([a-z]+:\/\/)?(([a-z0-9\-]+\.)+([a-z]{2}|aero|arpa|biz|com|coop|edu|gov|info|int|jobs|mil|museum|name|nato|net|org|pro|travel|local|internal))(:[0-9]{1,5})?(\/[a-z0-9_\-\.~]+)*(\/([a-z0-9_\-\.]*)(\?[a-z0-9+_\-\.%=&amp;]*)?)?(#[a-zA-Z0-9!$&'()*+.=-_~:@/?]*)?)(\s+|$)/gi;
                 content = content.replace(regex, "<a href='$1'>$1</a> ")

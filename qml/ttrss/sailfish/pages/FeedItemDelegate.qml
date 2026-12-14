@@ -91,7 +91,7 @@ ListItem {
                 wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                 truncationMode: TruncationMode.Fade
                 textFormat: Text.RichText
-                font.weight: Font.Bold
+                font.weight: model.unread > 0 ? Font.Bold : Font.Normal
                 font.pixelSize: Theme.fontSizeMedium
             }
             Label {

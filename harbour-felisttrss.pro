@@ -29,7 +29,8 @@ DEFINES += TARGET=\\\"$$TARGET\\\"
 
 ##CONFIG += sailfishapp
 
-QT += quick qml
+QT += quick qml network
+CONFIG += c++11
 
 target.path = /usr/bin
 INSTALLS += target

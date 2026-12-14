@@ -47,9 +47,11 @@ class MyNetworkManager : public QObject, public QDeclarativeNetworkAccessManager
 
 public: // QDeclarativeNetworkAccessManagerFactory
     QNetworkAccessManager *create(QObject *parent);
+    QNetworkAccessManager *createApiManager(QObject *parent);
     static MyNetworkManager *instance();
 
     bool loading() const {
+        QMutexLocker locker(&_mutex);
         return this->_numRequests > 0;
     }
 
@@ -67,26 +69,30 @@ private slots:
     void onStarted();
 
 private:
+    QNetworkAccessManager *createManager(QObject *parent, bool useCache);
     static QScopedPointer<MyNetworkManager> m_instance;
     int _numRequests = 0;
     bool _gotSSLError = false;
-    QMutex _mutex;
+    mutable QMutex _mutex;
 
     void incNumRequests() {
-        QMutexLocker locker(&_mutex);
-        _numRequests++;
-        //qDebug() << "numReq is now " << _numRequests;
-        if (_numRequests == 1)
-            loadingChanged();
+        bool changed;
+        {
+            QMutexLocker locker(&_mutex);
+            changed = (++_numRequests == 1);
+        }
+        if (changed)
+            emit loadingChanged();
     }
     void decNumRequests() {
-        QMutexLocker locker(&_mutex);
-        _numRequests--;
-        //qDebug() << "numReq is now " << _numRequests;
-        if (_numRequests < 0)
-            _numRequests = 0;
-        if (_numRequests == 0)
-            loadingChanged();
+        bool changed = false;
+        {
+            QMutexLocker locker(&_mutex);
+            if (_numRequests > 0)
+                changed = (--_numRequests == 0);
+        }
+        if (changed)
+            emit loadingChanged();
     }
 };
 

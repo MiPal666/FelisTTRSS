@@ -42,11 +42,22 @@ MyNetworkManager *MyNetworkManager::instance() {
 }
 
 QNetworkAccessManager* MyNetworkManager::create(QObject *parent) {
+    return createManager(parent, true);
+}
+
+QNetworkAccessManager* MyNetworkManager::createApiManager(QObject *parent) {
+    return createManager(parent, false);
+}
+
+QNetworkAccessManager* MyNetworkManager::createManager(QObject *parent, bool useCache) {
     QNetworkAccessManager *nam = new MyNetworkAccessManager(parent);
 
     connect(nam, SIGNAL(sslErrors(QNetworkReply*,QList<QSslError>)), this, SLOT(onSslErrors(QNetworkReply*,QList<QSslError>)));
     connect(nam, SIGNAL(finished(QNetworkReply*)), this, SLOT(onReplyFinished(QNetworkReply*)));
     connect(nam, SIGNAL(started()), this, SLOT(onStarted()));
+
+    if (!useCache)
+        return nam;
 
     QNetworkDiskCache* diskCache = new QNetworkDiskCache(nam);
 #if (QT_VERSION >= QT_VERSION_CHECK(5, 0, 0))
@@ -99,20 +110,3 @@ void MyNetworkManager::onReplyFinished(QNetworkReply *reply) {
     this->decNumRequests();
 }
 
-//void MyNetworkManager::onReplyFinished(QNetworkReply *reply) {
-//    Q_ASSERT(reply);
-//    if (!reply)
-//        return;
-
-//    if (reply->error() == QNetworkReply::NoError) {
-//        return;
-//    }
-
-//    const int httpStatusCode = reply->attribute(
-//                QNetworkRequest::HttpStatusCodeAttribute).toInt();
-//    qDebug(QString("Network error = %1, HTTP code = %2, error description = '%3'")
-//           .arg(reply->error())
-//           .arg(httpStatusCode)
-//           .arg(reply->errorString())
-//           .toAscii());
-//}

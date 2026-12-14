@@ -79,7 +79,7 @@ void QMLUtils::apiPost(const QString &address, const QString &json,
     }
 
     if (!m_apiManager)
-        m_apiManager = MyNetworkManager::instance()->create(this);
+        m_apiManager = MyNetworkManager::instance()->createApiManager(this);
 
     QNetworkRequest request{QUrl(address)};
     request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json; charset=utf-8"));

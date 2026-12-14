@@ -97,7 +97,7 @@ Page {
                             feedItemModel.setAllSelectedMarkedState(!feedItemModel.allStarred,
                                 function(successful, errorMessage) {
                                     if (!successful)
-                                        console.warn("FelisTTRSS: bulk star/read operation incomplete:", errorMessage)
+                                        console.warn("FelisTTRSS: bulk star/read operation incomplete")
                                     // A successful star operation clears the selection.
                                     if (feedItemModel.selectedItems === 0)
                                         selectionModeActive = false
