@@ -90,16 +90,25 @@ bool Settings::restrictConfig() {
 }
 
 bool Settings::syncCredentialConfig() {
-    if (!restrictConfig())
+    if (m_credentialConfigFailed)
         return false;
+    if (!restrictConfig()) {
+        m_credentialConfigFailed = true;
+        return false;
+    }
     m_settings->sync();
-    return m_settings->status() == QSettings::NoError && restrictConfig();
+    if (m_settings->status() != QSettings::NoError || !restrictConfig()) {
+        m_credentialConfigFailed = true;
+        return false;
+    }
+    return true;
 }
 
 void Settings::credentialState(bool ready, bool busy, const QString &error) {
     m_credentialsReady = ready;
     m_credentialsBusy = busy;
-    m_credentialError = error;
+    m_credentialError = m_credentialConfigFailed
+            ? tr("Configuration error. Restart the app.") : error;
     emit credentialStateChanged();
 }
 
@@ -201,8 +210,12 @@ void Settings::cleanupCredential(const QString &key, std::function<void(bool)> d
 }
 
 void Settings::loadCredentials() {
-    if (m_credentialsBusy || m_credentialConfigFailed)
+    if (m_credentialsBusy)
         return;
+    if (m_credentialConfigFailed) {
+        credentialState(false, false, tr("Configuration error. Restart the app."));
+        return;
+    }
     credentialState(false, true);
     if (!syncCredentialConfig()) {
         credentialState(false, false, tr("Cannot protect application configuration."));
@@ -256,7 +269,14 @@ void Settings::loadActiveCredential() {
     const QString httpPassword = m_settings->value("httpauthpassword").toString();
     const QByteArray payload = credentialPayload(server, user, password, httpUser, httpPassword);
     if (user.isEmpty() && password.isEmpty() && httpUser.isEmpty() && httpPassword.isEmpty()) {
-        applyCredential(payload);
+        // No account yet. Remove even empty legacy fields and a server-only
+        // value from persistent settings; retain the address only for this run.
+        for (const auto &key : {"servername", "username", "password", "httpauthusername", "httpauthpassword"})
+            m_settings->remove(QLatin1String(key));
+        if (!syncCredentialConfig() || !applyCredential(payload)) {
+            credentialState(false, false, tr("Cannot remove old login data."));
+            return;
+        }
         credentialState(true, false);
         return;
     }
@@ -516,6 +536,8 @@ Settings::Settings(QObject *parent) :
         m_settings->remove("ignoreSSLErrors");
         m_settings->remove("minSSLVersion");
         syncCredentialConfig();
+    } else {
+        m_credentialConfigFailed = true;
     }
 
     // Startup

@@ -45,3 +45,24 @@ build and install the development RPM on Sailfish OS and verify:
 
 The development checkpoint still uses the legacy credential storage.
 Do not consider it a finished security release.
+
+## 1.0.1-0.2 credential migration checkpoint
+
+The 0.1 build passed eight functional device tests on Jolla Phone 2026;
+negative TLS/redirect tests are still outstanding. Build 0.2 adds verified
+Sailfish Secrets migration and the corrected title font weight.
+
+- Before upgrading, confirm you know the account credentials. Do not copy or
+  print the old configuration containing passwords.
+- Upgrade directly from 0.1. On first launch, unlock the device storage if
+  prompted. Verify login, restart and verify automatic login again.
+- Check that the config contains no keys named servername, username, password,
+  httpauthusername or httpauthpassword. Print key names only, never values.
+- Check app directory mode 0700 and config file mode 0600.
+- Verify Save of an unchanged account and, using a disposable test account,
+  changed credentials and failed/cancelled secret access. Failed storage must
+  never permit network login or silently return to plaintext storage.
+- Confirm normal font weight and that read articles disappear from Unread,
+  appear in All, and Read later is unaffected.
+- Old backups and filesystem snapshots are not automatically erased.
+  A rollback to 0.1 requires re-entering credentials; it stores them in plaintext.

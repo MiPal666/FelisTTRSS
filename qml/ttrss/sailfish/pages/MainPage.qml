@@ -112,7 +112,7 @@ Page {
             Button {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: qsTr("Retry secure storage")
-                visible: !settings.credentialsReady && !settings.credentialsBusy
+                visible: !settings.credentialsReady && !settings.credentialsBusy && settings.credentialRetryAllowed
                 onClicked: settings.loadCredentials()
             }
 

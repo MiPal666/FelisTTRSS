@@ -46,6 +46,7 @@ class Settings : public QObject
     Q_PROPERTY(bool credentialsReady READ credentialsReady NOTIFY credentialStateChanged)
     Q_PROPERTY(bool credentialsBusy READ credentialsBusy NOTIFY credentialStateChanged)
     Q_PROPERTY(QString credentialError READ credentialError NOTIFY credentialStateChanged)
+    Q_PROPERTY(bool credentialRetryAllowed READ credentialRetryAllowed NOTIFY credentialStateChanged)
 
     // Startup
     Q_PROPERTY(bool autologin READ hasAutologin WRITE setAutologin NOTIFY autologinChanged)
@@ -94,6 +95,7 @@ public:
     bool credentialsReady() const { return m_credentialsReady; }
     bool credentialsBusy() const { return m_credentialsBusy; }
     QString credentialError() const { return m_credentialError; }
+    bool credentialRetryAllowed() const { return !m_credentialConfigFailed; }
 
     // Browser
     bool browserClearDataOnNextStart() const {
