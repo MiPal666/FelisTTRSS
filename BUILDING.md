@@ -40,7 +40,7 @@ build and install the development RPM on Sailfish OS and verify:
   HTTP, invalid certificates, and redirects (including same-origin redirects).
 - Both 200 JSON and error/network-failure responses release the loading state.
 - Article web pages still open and text zoom, back and reload work.
-- Unread titles are bold, read titles normal.
+- All article titles use normal font weight; read/unread color distinction is unchanged.
 - No sensitive request, response or URL is printed by application logging.
 
 The development checkpoint still uses the legacy credential storage.
