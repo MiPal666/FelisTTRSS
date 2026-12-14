@@ -165,7 +165,7 @@ Dialog {
                 id: clearBrowserDataSetting
                 width: parent.width
                 text: qsTr("Clear browser data on next start")
-                description: qsTr("One-shot action. Cookies, site storage and cached web content will be deleted on the next FelisTTRSS start, then this option resets automatically.")
+                description: qsTr("One-shot action. Cookies, site storage and cached web content will be cleared the next time the internal browser starts, then this option resets automatically.")
                 checked: false
             }
 

@@ -13,6 +13,11 @@
  */
 
 #include <QtCore/QLocale>
+#include <QtCore/QLockFile>
+#include <QtCore/QDir>
+#include <QtCore/QFileInfo>
+#include <QtCore/QStandardPaths>
+#include <QtCore/QDebug>
 #include <QtCore/QScopedPointer>
 #include <QtCore/QTranslator>
 #include <QtGui/QGuiApplication>
@@ -36,6 +41,22 @@ Q_DECL_EXPORT int main(int argc, char *argv[])
     app->setApplicationName(QStringLiteral("felisttrss"));
     app->setOrganizationName(QStringLiteral("cz.feliscatus"));
     app->setOrganizationDomain(QStringLiteral("feliscatus.cz"));
+
+    // Do not touch the Gecko profile while another instance may own it.
+    const QString dataPath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    if (dataPath.isEmpty() || QFileInfo(dataPath).isSymLink() || !QDir().mkpath(dataPath)) {
+        qWarning("FelisTTRSS: cannot prepare private application directory");
+        return 1;
+    }
+    QLockFile profileLock(dataPath + QStringLiteral("/felisttrss-profile.lock"));
+    profileLock.setStaleLockTime(0);
+    if (!profileLock.tryLock(0)) {
+        qWarning("FelisTTRSS: another application instance owns the profile");
+        return 1;
+    }
+    QMLUtils::instance()->prepareWebEngineProfileRecovery();
+    QObject::connect(app.data(), &QCoreApplication::aboutToQuit,
+                     QMLUtils::instance(), &QMLUtils::markStartupSuccessful);
 
     const QString locale = QLocale::system().name();
     QTranslator translator;

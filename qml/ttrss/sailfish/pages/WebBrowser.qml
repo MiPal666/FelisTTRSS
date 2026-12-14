@@ -23,6 +23,11 @@ WebViewPage {
         if (initialLoadStarted || !WebEngine.initialized)
             return
 
+        // Gecko disk HTTP cache target, in KiB. Site storage and the rest of
+        // the profile are separate from this cache budget.
+        WebEngineSettings.setPreference("browser.cache.disk.smart_size.enabled", false, WebEngineSettings.BoolPref)
+        WebEngineSettings.setPreference("browser.cache.disk.capacity", 32768, WebEngineSettings.IntPref)
+
         // Clear browsing data through the WebEngine itself.  Deleting the
         // .mozilla profile breaks Sailfish WebView one-time preferences.
         if (settings.browserClearDataOnNextStart) {

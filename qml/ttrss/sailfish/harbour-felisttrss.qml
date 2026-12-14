@@ -31,6 +31,17 @@ ApplicationWindow {
     initialPage: Component { MainPage { } }
     cover: Qt.resolvedUrl("cover/SimpleCover.qml")
 
+    Timer {
+        interval: 5000
+        running: true
+        repeat: false
+        onTriggered: {
+            QMLUtils.markStartupSuccessful()
+            if (QMLUtils.browserRecoveryPerformed())
+                notification.show(qsTr("Browser profile recovered. Website sign-in may be required."))
+        }
+    }
+
     function getTTRSS() {
         return TTRss;
     }

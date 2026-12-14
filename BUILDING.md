@@ -66,3 +66,25 @@ Sailfish Secrets migration and the corrected title font weight.
   appear in All, and Read later is unaffected.
 - Old backups and filesystem snapshots are not automatically erased.
   A rollback to 0.1 requires re-entering credentials; it stores them in plaintext.
+
+## 1.0.1-0.3 browser recovery checkpoint
+
+0.2 device inspection passed: config directory 0700, config 0600, legacy
+credential keys absent, activeCredentialId present, pending/retired IDs absent.
+
+0.3 restores selected recovery code from 65cc8c4 without private diagnostics.
+It resets the Gecko preferences marker if the profile is missing; after three
+consecutive incomplete startups it can move the existing profile aside before
+resetting the marker. A normal shutdown or five seconds of responsive main UI
+clears the startup guard. Only one instance may own the profile. Old recovery
+profiles are pruned on launch (at most one recent backup, seven-day retention;
+cleanup failures are logged without paths). The Gecko HTTP disk cache target
+is 32 MiB, not a hard limit on total browser storage.
+
+Test normal launch, article navigation, reload, zoom, external browser,
+site-data clearing on next internal browser launch, and profile recovery after
+removing only the app's cache while fully stopped. Verify the Secrets account
+and settings are unaffected. Verify actual Gecko cache preferences on-device.
+Test three incomplete startups and retention with disposable profiles only;
+never deliberately damage the user's live profile. TLS/redirect negative tests
+and credential replacement/failure cases remain outstanding.

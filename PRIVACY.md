@@ -23,3 +23,9 @@ third-party image proxy.
 
 Questions and bug reports can be submitted at:
 https://github.com/MiPal666/FelisTTRSS/issues
+
+The browser disk HTTP cache is configured with a 32 MiB target. Site storage
+is separate. In case of repeated incomplete starts, a browser profile may be
+moved aside for recovery; at most one recent recovery profile is retained for
+up to seven days, with cleanup attempted at application startup. Browser
+recovery does not modify the account credentials or app preferences.
