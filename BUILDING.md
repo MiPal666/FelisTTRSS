@@ -142,3 +142,14 @@ cat /usr/share/harbour-felisttrss/version
 ```
 
 Both values and About must match. The temporary version labels in pull-down menus have been removed.
+
+## Intermittent launch/exit diagnostics
+
+When the app cannot reopen from the launcher, run `python3 ~/lifecycle_probe.py`
+**before** restarting Lipstick, then repeat after restart. Also capture a normal
+closed state for comparison. Optional `--watch 300` records PID/lock/marker
+changes for five minutes while manually opening and closing the app. No root,
+configuration contents, credential values, raw command lines, network requests,
+or process termination are used. The output shows process parents, wait channels,
+thread counts, deleted executable status and profile-lock PID. A snapshot cannot
+by itself establish whether the fault is in the app, launcher, or sandbox.
