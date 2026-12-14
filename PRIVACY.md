@@ -2,10 +2,13 @@
 
 FelisTTRSS does not include analytics, advertising SDKs or telemetry.
 
-The application stores the Tiny Tiny RSS server address and login credentials
-in its local application configuration. FelisTTRSS itself does not encrypt
-that configuration. The stored credentials are used to connect to the Tiny
-Tiny RSS server selected by the user.
+The server address and login credentials are stored in an owner-only
+Sailfish Secrets device-lock secret. Upgrades migrate existing credentials
+after verifying secure storage read-back. The app configuration retains
+only opaque references and preferences; it is no longer included in the
+Harbour backup manifest. Older backups may still contain plaintext credentials
+and should be removed or protected separately. Credentials are used only
+to connect to the configured HTTPS Tiny Tiny RSS API.
 
 Article and feed content can cause network requests to the configured Tiny Tiny
 RSS server and to websites referenced by feeds, for example when feed icons,

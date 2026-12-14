@@ -20,6 +20,7 @@
 #include <QtQml/QQmlContext>
 #include <QtQml/QQmlEngine>
 #include <sailfishapp.h>
+#include <sys/stat.h>
 
 #include "settings.hh"
 #include "qmlutils.hh"
@@ -27,6 +28,8 @@
 
 Q_DECL_EXPORT int main(int argc, char *argv[])
 {
+    // Ensure newly created application files are private from the outset.
+    umask(0077);
     QScopedPointer<QGuiApplication> app(SailfishApp::application(argc, argv));
 
     app->setApplicationVersion(APP_VERSION);

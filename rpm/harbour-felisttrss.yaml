@@ -1,7 +1,7 @@
 Name: harbour-felisttrss
 Summary: FelisTTRSS
 Version: 1.0.1
-Release: 0.1
+Release: 0.2
 Group: Applications/Internet
 URL: https://github.com/MiPal666/FelisTTRSS
 License: GPL-2.0-or-later AND Apache-2.0
@@ -34,10 +34,12 @@ PkgConfigBR:
 - Qt5Core
 - Qt5Network
 - sailfishapp >= 0.0.10
+- sailfishsecrets
 PkgBR:
 - sailfish-components-webview-qt5
 - qt5-qttools-linguist
 Requires:
+- sailfishsecretsdaemon
 - sailfish-components-webview-qt5
 - sailfishsilica-qt5 >= 0.10.9
 - qt5-plugin-imageformat-ico

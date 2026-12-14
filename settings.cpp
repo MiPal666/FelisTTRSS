@@ -26,6 +26,17 @@
 #include <QtCore/QStandardPaths>
 #include <QtCore/QCoreApplication>
 #include <QtCore/QDir>
+#include <QtCore/QFile>
+#include <QtCore/QFileInfo>
+#include <QtCore/QJsonDocument>
+#include <QtCore/QJsonObject>
+#include <QtCore/QUuid>
+#include <Secrets/storesecretrequest.h>
+#include <Secrets/storedsecretrequest.h>
+#include <Secrets/deletesecretrequest.h>
+#include "qmlutils.hh"
+
+using namespace Sailfish::Secrets;
 
 QScopedPointer<Settings> Settings::m_instance(0);
 
@@ -64,45 +75,269 @@ void Settings::setBrowserTextZoomPercent(int percent) {
     }
 }
 
-// Login Credentials
-void Settings::setServername(QString servername) {
-    if (_servername != servername) {
-        _servername = servername;
-        m_settings->setValue("servername", _servername);
-        emit servernameChanged();
-    }
+// Login credentials live in one owner-only device-lock secret. The configuration
+// contains only opaque secret identifiers. Pending/retired IDs make interrupted
+// writes recoverable without deleting the currently active secret.
+bool Settings::restrictConfig() {
+    const QFileInfo file(m_settings->fileName());
+    const QString dir = file.absolutePath();
+    if (QFileInfo(dir).isSymLink() || file.isSymLink() ||
+            !QDir().mkpath(dir) ||
+            !QFile::setPermissions(dir, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner))
+        return false;
+    return !file.exists() || QFile::setPermissions(file.absoluteFilePath(),
+                                                  QFile::ReadOwner | QFile::WriteOwner);
 }
 
-void Settings::setUsername(QString username) {
-    if (_username != username) {
-        _username = username;
-        m_settings->setValue("username", _username);
-        emit usernameChanged();
-    }
+bool Settings::syncCredentialConfig() {
+    if (!restrictConfig())
+        return false;
+    m_settings->sync();
+    return m_settings->status() == QSettings::NoError && restrictConfig();
 }
 
-void Settings::setPassword(QString password) {
-    if (_password != password) {
-        _password = password;
-        m_settings->setValue("password", _password);
-        emit passwordChanged();
-    }
+void Settings::credentialState(bool ready, bool busy, const QString &error) {
+    m_credentialsReady = ready;
+    m_credentialsBusy = busy;
+    m_credentialError = error;
+    emit credentialStateChanged();
 }
 
-void Settings::setHttpauthUsername(QString username) {
-    if (_httpauthuser != username) {
-        _httpauthuser = username;
-        m_settings->setValue("httpauthusername", _httpauthuser);
-        emit httpauthUsernameChanged();
-    }
+Secret::Identifier Settings::credentialIdentifier(const QString &id) {
+    return Secret::Identifier(QStringLiteral("FelisTTRSS/account-") + id, QString(),
+                              QStringLiteral("org.sailfishos.secrets.plugin.storage.sqlite"));
 }
 
-void Settings::setHttpauthPassword(QString password) {
-    if (_httpauthpasswd != password) {
-        _httpauthpasswd = password;
-        m_settings->setValue("httpauthpassword", _httpauthpasswd);
-        emit httpauthPasswordChanged();
+static bool validCredentialId(const QString &id) {
+    return !id.isEmpty() && !QUuid(id).isNull() &&
+            QUuid(id).toString() == id;
+}
+
+QByteArray Settings::credentialPayload(const QString &server, const QString &user,
+                                      const QString &password, const QString &httpUser,
+                                      const QString &httpPassword) const {
+    QJsonObject obj;
+    obj.insert("format", 1);
+    obj.insert("server", server);
+    obj.insert("user", user);
+    obj.insert("password", password);
+    obj.insert("httpUser", httpUser);
+    obj.insert("httpPassword", httpPassword);
+    return QJsonDocument(obj).toJson(QJsonDocument::Compact);
+}
+
+bool Settings::applyCredential(const QByteArray &payload) {
+    QJsonParseError error;
+    const auto obj = QJsonDocument::fromJson(payload, &error).object();
+    if (error.error != QJsonParseError::NoError || obj.value("format").toInt() != 1)
+        return false;
+    for (const auto &key : {"server", "user", "password", "httpUser", "httpPassword"}) {
+        if (!obj.value(QLatin1String(key)).isString())
+            return false;
     }
+    _servername = obj.value("server").toString();
+    _username = obj.value("user").toString();
+    _password = obj.value("password").toString();
+    _httpauthuser = obj.value("httpUser").toString();
+    _httpauthpasswd = obj.value("httpPassword").toString();
+    emit servernameChanged();
+    emit usernameChanged();
+    emit passwordChanged();
+    emit httpauthUsernameChanged();
+    emit httpauthPasswordChanged();
+    return true;
+}
+
+void Settings::readCredential(const QString &id, std::function<void(bool, const QByteArray &)> done) {
+    auto *r = new StoredSecretRequest(this);
+    r->setManager(&m_secretManager);
+    r->setIdentifier(credentialIdentifier(id));
+    r->setUserInteractionMode(SecretManager::SystemInteraction);
+    connect(r, &Request::statusChanged, this, [r, done]() {
+        if (r->status() != Request::Finished)
+            return;
+        const bool ok = r->result().code() == Result::Succeeded;
+        const QByteArray data = ok ? r->secret().data() : QByteArray();
+        r->deleteLater();
+        done(ok, data);
+    });
+    r->startRequest();
+}
+
+void Settings::deleteCredential(const QString &id, std::function<void(bool)> done) {
+    auto *r = new DeleteSecretRequest(this);
+    r->setManager(&m_secretManager);
+    r->setIdentifier(credentialIdentifier(id));
+    r->setUserInteractionMode(SecretManager::SystemInteraction);
+    connect(r, &Request::statusChanged, this, [r, done]() {
+        if (r->status() != Request::Finished)
+            return;
+        const bool ok = r->result().code() == Result::Succeeded ||
+                r->result().errorCode() == Result::InvalidSecretError;
+        r->deleteLater();
+        done(ok);
+    });
+    r->startRequest();
+}
+
+void Settings::cleanupCredential(const QString &key, std::function<void(bool)> done) {
+    const QString id = m_settings->value(key).toString();
+    if (id.isEmpty()) {
+        done(true);
+        return;
+    }
+    if (!validCredentialId(id) || id == m_settings->value("activeCredentialId").toString()) {
+        done(false);
+        return;
+    }
+    deleteCredential(id, [this, key, done](bool ok) {
+        if (!ok) {
+            done(false);
+            return;
+        }
+        m_settings->remove(key);
+        done(syncCredentialConfig());
+    });
+}
+
+void Settings::loadCredentials() {
+    if (m_credentialsBusy || m_credentialConfigFailed)
+        return;
+    credentialState(false, true);
+    if (!syncCredentialConfig()) {
+        credentialState(false, false, tr("Cannot protect application configuration."));
+        return;
+    }
+    cleanupCredential("pendingCredentialId", [this](bool ok) {
+        if (!ok) {
+            credentialState(false, false, tr("Secure storage cleanup failed. Retry."));
+            return;
+        }
+        cleanupCredential("retiredCredentialId", [this](bool clean) {
+            if (!clean) {
+                credentialState(false, false, tr("Secure storage cleanup failed. Retry."));
+                return;
+            }
+            loadActiveCredential();
+        });
+    });
+}
+
+void Settings::loadActiveCredential() {
+    const QString id = m_settings->value("activeCredentialId").toString();
+    if (!id.isEmpty()) {
+        if (!validCredentialId(id)) {
+            credentialState(false, false, tr("Invalid secure storage reference."));
+            return;
+        }
+        readCredential(id, [this](bool ok, const QByteArray &payload) {
+            if (!ok || !applyCredential(payload)) {
+                credentialState(false, false, tr("Cannot read secure login. Retry."));
+                return;
+            }
+            // An old configuration must never override a verified active secret.
+            for (const auto &key : {"servername", "username", "password", "httpauthusername", "httpauthpassword"})
+                m_settings->remove(QLatin1String(key));
+            if (!syncCredentialConfig()) {
+                credentialState(false, false, tr("Cannot remove old login data."));
+                return;
+            }
+            credentialState(true, false);
+        });
+        return;
+    }
+
+    // Legacy migration: do not expose login data or attempt network access
+    // until the new secret is stored, read back and configuration is committed.
+    const QString server = m_settings->value("servername", "https://").toString();
+    const QString user = m_settings->value("username").toString();
+    const QString password = m_settings->value("password").toString();
+    const QString httpUser = m_settings->value("httpauthusername").toString();
+    const QString httpPassword = m_settings->value("httpauthpassword").toString();
+    const QByteArray payload = credentialPayload(server, user, password, httpUser, httpPassword);
+    if (user.isEmpty() && password.isEmpty() && httpUser.isEmpty() && httpPassword.isEmpty()) {
+        applyCredential(payload);
+        credentialState(true, false);
+        return;
+    }
+    storeCredential(payload);
+}
+
+void Settings::saveCredentials(const QString &server, const QString &user,
+                               const QString &password, const QString &httpUser,
+                               const QString &httpPassword) {
+    if (m_credentialsBusy || !m_credentialsReady)
+        return;
+    if (QMLUtils::instance()->apiUrl(server).isEmpty() || user.isEmpty() || password.isEmpty() ||
+            (httpUser.isEmpty() != httpPassword.isEmpty()) || httpUser.contains(QLatin1Char(':'))) {
+        credentialState(true, false, tr("Invalid login details."));
+        return;
+    }
+    if (server == _servername && user == _username && password == _password &&
+            httpUser == _httpauthuser && httpPassword == _httpauthpasswd)
+        return;
+    credentialState(false, true);
+    storeCredential(credentialPayload(server, user, password, httpUser, httpPassword));
+}
+
+void Settings::storeCredential(const QByteArray &payload) {
+    const QString oldId = m_settings->value("activeCredentialId").toString();
+    const QString id = QUuid::createUuid().toString();
+    m_settings->setValue("pendingCredentialId", id);
+    if (!syncCredentialConfig()) {
+        credentialState(false, false, tr("Cannot prepare secure login storage. Restart the app."));
+        return;
+    }
+    auto *r = new StoreSecretRequest(this);
+    r->setManager(&m_secretManager);
+    Secret secret(credentialIdentifier(id));
+    secret.setType(Secret::TypeBlob);
+    secret.setData(payload);
+    r->setSecretStorageType(StoreSecretRequest::StandaloneDeviceLockSecret);
+    r->setDeviceLockUnlockSemantic(SecretManager::DeviceLockKeepUnlocked);
+    r->setAccessControlMode(SecretManager::OwnerOnlyMode);
+    r->setEncryptionPluginName(QStringLiteral("org.sailfishos.secrets.plugin.encryption.openssl"));
+    r->setUserInteractionMode(SecretManager::SystemInteraction);
+    r->setSecret(secret);
+    connect(r, &Request::statusChanged, this, [this, r, id, oldId, payload]() {
+        if (r->status() != Request::Finished)
+            return;
+        const bool ok = r->result().code() == Result::Succeeded;
+        r->deleteLater();
+        if (!ok) {
+            credentialState(false, false, tr("Cannot store secure login. Retry."));
+            return;
+        }
+        readCredential(id, [this, id, oldId, payload](bool verified, const QByteArray &stored) {
+            if (!verified || stored != payload) {
+                credentialState(false, false, tr("Secure login verification failed. Retry."));
+                return;
+            }
+            // QSettings atomic sync publishes the new ID and removes the old
+            // plaintext in one transaction. Never delete the old secret first.
+            m_settings->setValue("activeCredentialId", id);
+            m_settings->remove("pendingCredentialId");
+            if (!oldId.isEmpty())
+                m_settings->setValue("retiredCredentialId", oldId);
+            for (const auto &key : {"servername", "username", "password", "httpauthusername", "httpauthpassword"})
+                m_settings->remove(QLatin1String(key));
+            if (!syncCredentialConfig()) {
+                // In-memory QSettings may now differ from disk. Do not retry
+                // cleanup in this process or delete either secret.
+                m_credentialConfigFailed = true;
+                credentialState(false, false, tr("Cannot commit secure login. Restart the app."));
+                return;
+            }
+            cleanupCredential("retiredCredentialId", [this, payload](bool clean) {
+                if (!clean || !applyCredential(payload)) {
+                    credentialState(false, false, tr("Secure login cleanup failed. Retry."));
+                    return;
+                }
+                credentialState(true, false);
+            });
+        });
+    });
+    r->startRequest();
 }
 
 // Startup
@@ -269,7 +504,6 @@ QString Settings::settingFile() const {
                  QCoreApplication::organizationName() + QDir::separator() +
                  QCoreApplication::applicationName()  + QDir::separator() +
                  QCoreApplication::applicationName() + ".conf";
-  qDebug() << "config:" << file;
   return file;
 }
 
@@ -277,18 +511,12 @@ Settings::Settings(QObject *parent) :
     QObject(parent),
     m_settings(new QSettings(settingFile(), QSettings::NativeFormat)) {
 
-    qDebug() << "using config at " << m_settings->fileName();
-
-    // Login Credentials
-    _servername = m_settings->value("servername", "https://").toString();
-    _username = m_settings->value("username", "").toString();
-    _password = m_settings->value("password", "").toString();
-    _httpauthuser = m_settings->value("httpauthusername", "").toString();
-    _httpauthpasswd = m_settings->value("httpauthpassword", "").toString();
-    // Remove obsolete insecure TLS preferences from upgraded installations.
-    m_settings->remove("ignoreSSLErrors");
-    m_settings->remove("minSSLVersion");
-    m_settings->sync();
+    // Restrict legacy storage before reading or rewriting it.
+    if (restrictConfig()) {
+        m_settings->remove("ignoreSSLErrors");
+        m_settings->remove("minSSLVersion");
+        syncCredentialConfig();
+    }
 
     // Startup
     _autologin = m_settings->value("autologin", false).toBool();
@@ -331,4 +559,5 @@ Settings::Settings(QObject *parent) :
 
     // Other
     _showAll = m_settings->value("showAll", false).toBool();
+    _servername = QStringLiteral("https://");
 }

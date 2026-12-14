@@ -27,6 +27,7 @@ Page {
     id: dialog
 
     property bool doAutoLogin: true
+    property bool autoLoginAttempted: false
 
     SilicaFlickable {
         contentHeight: contentcontainer.height
@@ -79,7 +80,7 @@ Page {
                 onClicked: {
                     pageStack.push(Qt.resolvedUrl("ApiSettings.qml"));
                 }
-                enabled: !network.loading
+                enabled: !network.loading && settings.credentialsReady
             }
 
             Label {
@@ -102,12 +103,25 @@ Page {
                 horizontalAlignment: Text.AlignHCenter
             }
 
+            Label {
+                width: parent.width
+                wrapMode: Text.Wrap
+                text: settings.credentialError
+                visible: text.length > 0
+            }
+            Button {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: qsTr("Retry secure storage")
+                visible: !settings.credentialsReady && !settings.credentialsBusy
+                onClicked: settings.loadCredentials()
+            }
+
             Button {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: qsTr("Login")
                 width: Math.floor(parent.width / 2)
                 onClicked: startLogin()
-                enabled: !network.loading &&
+                enabled: !network.loading && settings.credentialsReady &&
                          settings.username.length > 0 &&
                          settings.password.length > 0 &&
                          QMLUtils.apiUrl(settings.servername).length > 0
@@ -116,7 +130,7 @@ Page {
     }
     BusyIndicator {
         id: busyindicator1
-        visible: network.loading
+        visible: network.loading || settings.credentialsBusy
         running: visible
         anchors {
             horizontalCenter: parent.horizontalCenter
@@ -126,6 +140,7 @@ Page {
     }
 
     function startLogin() {
+        if (!settings.credentialsReady || network.loading) return
         if (QMLUtils.apiUrl(settings.servername).length === 0) {
             loginDone(false, "INVALID_API_URL")
             return
@@ -247,9 +262,20 @@ Page {
         pageStack.replace(pages)
     }
 
+    function maybeAutoLogin() {
+        if (!settings.credentialsReady || autoLoginAttempted) return
+        autoLoginAttempted = true
+        if (settings.autologin && settings.useAutologin && doAutoLogin)
+            startLogin()
+    }
+
+    Connections {
+        target: settings
+        onCredentialStateChanged: dialog.maybeAutoLogin()
+    }
     Component.onCompleted: {
-        if(settings.autologin && settings.useAutologin && doAutoLogin) {
-            startLogin();
-        }
+        if (!settings.credentialsReady)
+            settings.loadCredentials()
+        maybeAutoLogin()
     }
 }

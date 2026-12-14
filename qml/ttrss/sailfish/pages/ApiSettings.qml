@@ -25,9 +25,10 @@ import "../items"
 
 Dialog {
     id: dialog
-    canAccept: QMLUtils.apiUrl(server.text).length > 0 &&
+    canAccept: settings.credentialsReady && QMLUtils.apiUrl(server.text).length > 0 &&
                username.text.length > 0 &&
-               password.text.length > 0
+               password.text.length > 0 &&
+               (!httpAuth.checked || (httpAuthUsername.text.length > 0 && httpAuthUsername.text.indexOf(':') === -1 && httpAuthPassword.text.length > 0))
 
     SilicaFlickable {
         contentHeight: contentcontainer.height
@@ -92,6 +93,7 @@ Dialog {
                 placeholderText: qsTr("Password")
                 label: qsTr("Password")
                 echoMode: TextInput.Password
+                inputMethodHints: Qt.ImhHiddenText | Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
                 width: parent.width
                 EnterKey.enabled: text.length > 0
                 EnterKey.iconSource: "image://theme/icon-m-enter-accept"
@@ -120,6 +122,7 @@ Dialog {
                 text: ""
                 visible: httpAuth.checked
                 echoMode: TextInput.Password
+                inputMethodHints: Qt.ImhHiddenText | Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
                 placeholderText: qsTr("HTTP Auth Password")
                 label: qsTr("HTTP Auth Password")
                 width: parent.width
@@ -165,32 +168,9 @@ Dialog {
     }
 
     function saveSettings() {
-//        // check the servername for httpauth data and set/extract those
-//        var httpauthregex = /(https?:\/\/)?(\w+):(\w+)@(\w.+)/
-//        var servername = server.text
-//        var regexres = servername.match(httpauthregex)
-
-//        if (regexres !== null) {
-//            server.text = (regexres[1] ? regexres[1] : '') + regexres[4]
-//            settings.httpauthusername = regexres[2]
-//            settings.httpauthpassword = regexres[3]
-//        } else {
-//            settings.httpauthusername = ''
-//            settings.httpauthpassword = ''
-//        }
-
-        settings.servername = server.text.trim()
-        settings.username = username.text
-        settings.password = password.text
-        if (httpAuth.checked) {
-            settings.httpauthusername = httpAuthUsername.text
-            settings.httpauthpassword = httpAuthPassword.text
-        }
-        else {
-            settings.httpauthusername = ''
-            settings.httpauthpassword = ''
-        }
-
+        settings.saveCredentials(server.text.trim(), username.text, password.text,
+                                 httpAuth.checked ? httpAuthUsername.text : "",
+                                 httpAuth.checked ? httpAuthPassword.text : "")
     }
 
     function restoreSettings() {

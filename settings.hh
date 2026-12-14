@@ -25,7 +25,10 @@
 #include <QtCore/QObject>
 #include <QtCore/QScopedPointer>
 #include <QtCore/QString>
-#include <QtNetwork/QSsl>
+#include <QtCore/QByteArray>
+#include <Secrets/secretmanager.h>
+#include <Secrets/secret.h>
+#include <functional>
 
 class QSettings;
 
@@ -34,11 +37,15 @@ class Settings : public QObject
     Q_OBJECT
 
     // Login Credentials
-    Q_PROPERTY(QString servername READ servername WRITE setServername NOTIFY servernameChanged)
-    Q_PROPERTY(QString username READ username WRITE setUsername NOTIFY usernameChanged)
-    Q_PROPERTY(QString password READ password WRITE setPassword NOTIFY passwordChanged)
-    Q_PROPERTY(QString httpauthusername READ httpauthUsername WRITE setHttpauthUsername NOTIFY httpauthUsernameChanged)
-    Q_PROPERTY(QString httpauthpassword READ httpauthPassword WRITE setHttpauthPassword NOTIFY httpauthPasswordChanged)
+    Q_PROPERTY(QString servername READ servername NOTIFY servernameChanged)
+    Q_PROPERTY(QString username READ username NOTIFY usernameChanged)
+    Q_PROPERTY(QString password READ password NOTIFY passwordChanged)
+    Q_PROPERTY(QString httpauthusername READ httpauthUsername NOTIFY httpauthUsernameChanged)
+    Q_PROPERTY(QString httpauthpassword READ httpauthPassword NOTIFY httpauthPasswordChanged)
+
+    Q_PROPERTY(bool credentialsReady READ credentialsReady NOTIFY credentialStateChanged)
+    Q_PROPERTY(bool credentialsBusy READ credentialsBusy NOTIFY credentialStateChanged)
+    Q_PROPERTY(QString credentialError READ credentialError NOTIFY credentialStateChanged)
 
     // Startup
     Q_PROPERTY(bool autologin READ hasAutologin WRITE setAutologin NOTIFY autologinChanged)
@@ -80,6 +87,13 @@ public:
 
 
     Q_INVOKABLE void requestBrowserDataClear();
+    Q_INVOKABLE void loadCredentials();
+    Q_INVOKABLE void saveCredentials(const QString &server, const QString &user,
+                                     const QString &password, const QString &httpUser,
+                                     const QString &httpPassword);
+    bool credentialsReady() const { return m_credentialsReady; }
+    bool credentialsBusy() const { return m_credentialsBusy; }
+    QString credentialError() const { return m_credentialError; }
 
     // Browser
     bool browserClearDataOnNextStart() const {
@@ -96,27 +110,22 @@ public:
     QString servername() const {
         return this->_servername;
     }
-    void setServername(QString servername);
 
     QString username() const {
         return this->_username;
     }
-    void setUsername(QString username);
 
     QString password() const {
         return this->_password;
     }
-    void setPassword(QString password);
 
     QString httpauthUsername() const {
         return this->_httpauthuser;
     }
-    void setHttpauthUsername(QString username);
 
     QString httpauthPassword() const {
         return this->_httpauthpasswd;
     }
-    void setHttpauthPassword(QString password);
 
     // Startup
     bool hasAutologin() const {
@@ -221,6 +230,7 @@ public:
 
 signals:
     // Login Credentials
+    void credentialStateChanged();
     void servernameChanged();
     void usernameChanged();
     void passwordChanged();
@@ -270,6 +280,24 @@ private:
     Q_DISABLE_COPY(Settings)
 
     QSettings *m_settings;
+    Sailfish::Secrets::SecretManager m_secretManager;
+    bool m_credentialsReady = false;
+    bool m_credentialsBusy = false;
+    bool m_credentialConfigFailed = false;
+    QString m_credentialError;
+    bool restrictConfig();
+    bool syncCredentialConfig();
+    void credentialState(bool ready, bool busy, const QString &error = QString());
+    void readCredential(const QString &id, std::function<void(bool, const QByteArray &)> done);
+    void deleteCredential(const QString &id, std::function<void(bool)> done);
+    void cleanupCredential(const QString &key, std::function<void(bool)> done);
+    void loadActiveCredential();
+    void storeCredential(const QByteArray &payload);
+    bool applyCredential(const QByteArray &payload);
+    QByteArray credentialPayload(const QString &server, const QString &user,
+                                const QString &password, const QString &httpUser,
+                                const QString &httpPassword) const;
+    static Sailfish::Secrets::Secret::Identifier credentialIdentifier(const QString &id);
 
     // Login Credentials
     QString _servername;

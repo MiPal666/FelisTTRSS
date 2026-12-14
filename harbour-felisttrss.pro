@@ -36,7 +36,8 @@ target.path = /usr/bin
 INSTALLS += target
 
 CONFIG += link_pkgconfig
-PKGCONFIG += sailfishapp
+PKGCONFIG += sailfishapp sailfishsecrets
+INCLUDEPATH += /usr/include/Sailfish
 INCLUDEPATH += /usr/include/sailfishapp
 
 qml_1.files = qml/ttrss/sailfish
