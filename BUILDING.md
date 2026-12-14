@@ -123,3 +123,11 @@ The disposable CA is trusted inside the probe process only. The Python runner
 checks trusted TLS, untrusted CA rejection, four redirect codes in two scenarios,
 and TLS 1.0/1.1 rejection with positive fixture handshakes. A skipped legacy
 protocol is inconclusive, not a pass. No probe binary is included in the RPM.
+
+## Isolated Secrets state-machine regression probe
+
+```sh
+sfdk build-shell sh -c 'mkdir -p tests/.secrets-build && cd tests/.secrets-build && qmake ../secrets_probe.pro && make -j2'
+```
+
+Copy tests/.secrets-build/felisttrss-secrets-probe to the device and run it as the normal user. It compiles Settings with a test-only secret namespace (FelisTTRSS-test/account-), uses a temporary XDG_CONFIG_HOME, and never opens the production configuration. The service may request device authentication. It verifies replacement and physical deletion, simulated journal interruption before and after the active pointer is published, invalid journal fail-closed behavior, missing secret fail-closed behavior, retry, and cleanup. It does not stop the system daemon or simulate a real power loss. Failed initial controls invalidate dependent tests. Never ship this probe in an RPM.

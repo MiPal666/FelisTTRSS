@@ -113,7 +113,11 @@ void Settings::credentialState(bool ready, bool busy, const QString &error) {
 }
 
 Secret::Identifier Settings::credentialIdentifier(const QString &id) {
+    #ifdef FELISTTRSS_SECRETS_TEST
+    return Secret::Identifier(QStringLiteral("FelisTTRSS-test/account-") + id, QString(),
+#else
     return Secret::Identifier(QStringLiteral("FelisTTRSS/account-") + id, QString(),
+#endif
                               QStringLiteral("org.sailfishos.secrets.plugin.storage.sqlite"));
 }
 
