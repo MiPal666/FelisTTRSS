@@ -102,3 +102,24 @@ The client must show a network/TLS error and the fixture must not report any
 HTTP POST. This alone does not test redirects or TLS 1.0/1.1. Stop the fixture
 and restore the original account when finished. Do not install the test
 certificate in any trust store.
+
+## Standalone production transport regression probe
+
+From the repository root with the Sailfish SDK target already configured:
+
+```sh
+sfdk build-shell sh -c 'mkdir -p tests/.transport-build && cd tests/.transport-build && qmake ../transport_probe.pro && make -j2'
+```
+
+Copy tests/.transport-build/felisttrss-transport-probe and tests/transport_regression.py to the test device. Run as the normal user:
+
+```sh
+python3 ~/transport_regression.py ~/felisttrss-transport-probe
+```
+
+The probe compiles the actual qmlutils.cpp and mynetworkmanager.cpp without
+Settings or Secrets. It only uses dummy credentials and loopback endpoints.
+The disposable CA is trusted inside the probe process only. The Python runner
+checks trusted TLS, untrusted CA rejection, four redirect codes in two scenarios,
+and TLS 1.0/1.1 rejection with positive fixture handshakes. A skipped legacy
+protocol is inconclusive, not a pass. No probe binary is included in the RPM.

@@ -1,0 +1,9 @@
+QT += core network qml
+QT -= gui
+CONFIG += console c++11
+CONFIG -= app_bundle
+TEMPLATE = app
+TARGET = felisttrss-transport-probe
+INCLUDEPATH += $$PWD/..
+SOURCES += $$PWD/transport_probe.cpp $$PWD/../qmlutils.cpp $$PWD/../mynetworkmanager.cpp
+HEADERS += $$PWD/../qmlutils.hh $$PWD/../mynetworkmanager.hh
