@@ -65,12 +65,11 @@ private slots:
     void onSslErrors(QNetworkReply *reply, const QList<QSslError> &errors);
     void onReplyFinished(QNetworkReply *reply);
     void onStarted();
-    void onError();
 
 private:
     static QScopedPointer<MyNetworkManager> m_instance;
-    int _numRequests;
-    bool _gotSSLError;
+    int _numRequests = 0;
+    bool _gotSSLError = false;
     QMutex _mutex;
 
     void incNumRequests() {
@@ -84,8 +83,6 @@ private:
         QMutexLocker locker(&_mutex);
         _numRequests--;
         //qDebug() << "numReq is now " << _numRequests;
-        // BUGFIX there are still scenarios where there is an error signal and a finished signal so this gets called twice :(
-        // therefor try to limit scenarios where this would be decremented one too many
         if (_numRequests < 0)
             _numRequests = 0;
         if (_numRequests == 0)
@@ -98,12 +95,8 @@ class MyNetworkAccessManager : public QNetworkAccessManager {
 public:
     MyNetworkAccessManager(QObject *parent = 0) : QNetworkAccessManager(parent) { }
 
-private slots:
-    void onError(QNetworkReply::NetworkError e);
-
 signals:
     void started();
-    void error();
 
 protected:
     QNetworkReply *createRequest(Operation op, const QNetworkRequest &request, QIODevice *outgoingData = 0);

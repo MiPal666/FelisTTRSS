@@ -110,7 +110,7 @@ Page {
                 enabled: !network.loading &&
                          settings.username.length > 0 &&
                          settings.password.length > 0 &&
-                         settings.servername.length > 0
+                         QMLUtils.apiUrl(settings.servername).length > 0
             }
         }
     }
@@ -126,13 +126,17 @@ Page {
     }
 
     function startLogin() {
+        if (QMLUtils.apiUrl(settings.servername).length === 0) {
+            loginDone(false, "INVALID_API_URL")
+            return
+        }
         var ttrss = rootWindow.getTTRSS()
         ttrss.initState(settings.showAll)
         ttrss.setLoginDetails(settings.username, settings.password, settings.servername)
 
         if (settings.httpauthusername != '' && settings.httpauthpassword != '') {
             ttrss.setHttpAuthInfo(settings.httpauthusername, settings.httpauthpassword)
-            console.log('doing http basic auth with username ' + settings.httpauthusername)
+
         }
         ttrss.login(loginDone)
     }
@@ -150,6 +154,15 @@ Page {
                 errorMessage = qsTr('The supplied login credentials did not work.')
             }
 
+            else if (errorMessage === "INVALID_API_URL") {
+                errorMessage = qsTr("Enter a valid HTTPS server address.")
+            }
+            else if (errorMessage === "API_REDIRECT_BLOCKED") {
+                errorMessage = qsTr("API redirect blocked. Enter the final HTTPS server address.")
+            }
+            else if (errorMessage === "API_NETWORK_ERROR") {
+                errorMessage = qsTr("Network or TLS error.")
+            }
             // Let the user know
             notification.show(errorMessage)
 

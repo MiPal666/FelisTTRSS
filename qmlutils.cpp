@@ -20,6 +20,12 @@
  */
 
 #include "qmlutils.hh"
+#include "mynetworkmanager.hh"
+
+#include <QtCore/QUrl>
+#include <QtCore/QTimer>
+#include <QtNetwork/QNetworkRequest>
+#include <QtNetwork/QNetworkReply>
 
 #if defined(SHAREUI)
 #include <MDataUri>
@@ -28,7 +34,7 @@
 
 QScopedPointer<QMLUtils> QMLUtils::m_instance(0);
 
-QMLUtils::QMLUtils(QObject *parent) : QObject(parent) {
+QMLUtils::QMLUtils(QObject *parent) : QObject(parent), m_apiManager(nullptr) {
 }
 
 QMLUtils *QMLUtils::instance() {
@@ -36,6 +42,81 @@ QMLUtils *QMLUtils::instance() {
         m_instance.reset(new QMLUtils);
 
     return m_instance.data();
+}
+
+QString QMLUtils::apiUrl(const QString &server) const {
+    QString input = server.trimmed();
+    if (input.isEmpty())
+        return QString();
+    // Require explicit HTTPS; never silently upgrade an explicitly insecure URL.
+    QUrl url(input, QUrl::StrictMode);
+    if (!url.isValid() || url.scheme() != QStringLiteral("https") ||
+            url.host().isEmpty() || url.authority().contains(QLatin1Char('@')) ||
+            url.hasQuery() || url.hasFragment())
+        return QString();
+
+    QString path = url.path(QUrl::FullyEncoded);
+    if (!path.endsWith(QLatin1Char('/')))
+        path += QLatin1Char('/');
+    if (!path.endsWith(QStringLiteral("/api/")))
+        path += QStringLiteral("api/");
+    url.setPath(path, QUrl::StrictMode);
+    return url.toString(QUrl::FullyEncoded);
+}
+
+void QMLUtils::apiPost(const QString &address, const QString &json,
+                       const QString &user, const QString &password,
+                       QJSValue callback) {
+    if (!callback.isCallable())
+        return;
+    if (address.isEmpty() || apiUrl(address) != address ||
+            user.contains(QLatin1Char(':'))) {
+        QTimer::singleShot(0, this, [callback]() mutable {
+            callback.call(QJSValueList() << QJSValue(0) << QJSValue(QString())
+                          << QJSValue(QString()) << QJSValue(QStringLiteral("INVALID_API_URL")));
+        });
+        return;
+    }
+
+    if (!m_apiManager)
+        m_apiManager = MyNetworkManager::instance()->create(this);
+
+    QNetworkRequest request{QUrl(address)};
+    request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json; charset=utf-8"));
+    request.setAttribute(QNetworkRequest::CacheLoadControlAttribute, QNetworkRequest::AlwaysNetwork);
+    request.setAttribute(QNetworkRequest::CacheSaveControlAttribute, false);
+    request.setAttribute(QNetworkRequest::CookieLoadControlAttribute, QNetworkRequest::Manual);
+    request.setAttribute(QNetworkRequest::CookieSaveControlAttribute, QNetworkRequest::Manual);
+    request.setAttribute(QNetworkRequest::AuthenticationReuseAttribute, QNetworkRequest::Manual);
+#if QT_VERSION >= QT_VERSION_CHECK(5, 9, 0)
+    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
+#else
+    request.setAttribute(QNetworkRequest::FollowRedirectsAttribute, false);
+#endif
+    if (!user.isEmpty())
+        request.setRawHeader("Authorization", "Basic " + (user + QLatin1Char(':') + password).toUtf8().toBase64());
+
+    QNetworkReply *reply = m_apiManager->post(request, json.toUtf8());
+    QTimer::singleShot(30000, reply, [reply]() {
+        if (reply->isRunning())
+            reply->abort();
+    });
+    connect(reply, &QNetworkReply::finished, this, [reply, callback]() mutable {
+        const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        const QString contentType = reply->header(QNetworkRequest::ContentTypeHeader).toString();
+        QString body;
+        QString error;
+        if (status >= 300 && status < 400)
+            error = QStringLiteral("API_REDIRECT_BLOCKED");
+        else if (reply->error() != QNetworkReply::NoError)
+            error = QStringLiteral("API_NETWORK_ERROR");
+        else
+            body = QString::fromUtf8(reply->readAll());
+
+        reply->deleteLater();
+        callback.call(QJSValueList() << QJSValue(status) << QJSValue(contentType)
+                      << QJSValue(body) << QJSValue(error));
+    });
 }
 
 void QMLUtils::share(const QString &link, const QString &title) {

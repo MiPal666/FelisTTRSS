@@ -33,7 +33,6 @@ WebViewPage {
 
         initialLoadStarted = true
         if (browserPage.initialUrl.toString().length > 0) {
-            console.log("FelisTTRSS browser requested URL:", browserPage.initialUrl)
             // One-shot assignment, not a permanent QML binding.  Redirects
             // performed by the website are therefore free to update the URL.
             webView.url = browserPage.initialUrl
@@ -86,10 +85,6 @@ WebViewPage {
         onDomContentLoadedChanged: {
             if (domContentLoaded)
                 textZoomTimer.restart()
-        }
-        onLoadedChanged: {
-            if (loaded)
-                console.log("FelisTTRSS browser final URL:", url)
         }
 
         Component.onCompleted: browserPage.startInitialLoad()

@@ -25,7 +25,7 @@ import "../items"
 
 Dialog {
     id: dialog
-    canAccept: server.text.length > 0 &&
+    canAccept: QMLUtils.apiUrl(server.text).length > 0 &&
                username.text.length > 0 &&
                password.text.length > 0
 
@@ -38,7 +38,7 @@ Dialog {
             MenuItem {
                 text: qsTr("No Account Yet?")
                 onClicked: {
-                    Qt.openUrlExternally("http://tt-rss.org/redmine/projects/tt-rss/wiki");
+                    Qt.openUrlExternally("https://tt-rss.org/");
                 }
             }
         }
@@ -69,7 +69,7 @@ Dialog {
             TextField {
                 id: server
                 text: ""
-                placeholderText: qsTr("Server address")
+                placeholderText: "https://..."
                 label: qsTr("Server address")
                 width: parent.width
                 inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhUrlCharactersOnly
@@ -179,7 +179,7 @@ Dialog {
 //            settings.httpauthpassword = ''
 //        }
 
-        settings.servername = server.text
+        settings.servername = server.text.trim()
         settings.username = username.text
         settings.password = password.text
         if (httpAuth.checked) {

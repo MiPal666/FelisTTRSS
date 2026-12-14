@@ -280,7 +280,7 @@ Settings::Settings(QObject *parent) :
     qDebug() << "using config at " << m_settings->fileName();
 
     // Login Credentials
-    _servername = m_settings->value("servername", "http://").toString();
+    _servername = m_settings->value("servername", "https://").toString();
     _username = m_settings->value("username", "").toString();
     _password = m_settings->value("password", "").toString();
     _httpauthuser = m_settings->value("httpauthusername", "").toString();

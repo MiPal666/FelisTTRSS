@@ -38,8 +38,6 @@ MyNetworkManager *MyNetworkManager::instance() {
     if (m_instance.isNull())
         m_instance.reset(new MyNetworkManager);
 
-    m_instance->_numRequests = 0;
-    m_instance->_gotSSLError = false;
     return m_instance.data();
 }
 
@@ -49,9 +47,8 @@ QNetworkAccessManager* MyNetworkManager::create(QObject *parent) {
     connect(nam, SIGNAL(sslErrors(QNetworkReply*,QList<QSslError>)), this, SLOT(onSslErrors(QNetworkReply*,QList<QSslError>)));
     connect(nam, SIGNAL(finished(QNetworkReply*)), this, SLOT(onReplyFinished(QNetworkReply*)));
     connect(nam, SIGNAL(started()), this, SLOT(onStarted()));
-    connect(nam, SIGNAL(error()), this, SLOT(onError()));
 
-    QNetworkDiskCache* diskCache = new QNetworkDiskCache(parent);
+    QNetworkDiskCache* diskCache = new QNetworkDiskCache(nam);
 #if (QT_VERSION >= QT_VERSION_CHECK(5, 0, 0))
     QString cachePath = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
 #else
@@ -67,7 +64,8 @@ QNetworkAccessManager* MyNetworkManager::create(QObject *parent) {
 QNetworkReply *MyNetworkAccessManager::createRequest( QNetworkAccessManager::Operation op, const QNetworkRequest & req, QIODevice * outgoingData) {
     this->started();
     QNetworkRequest request(req);
-    request.setAttribute(QNetworkRequest::CacheLoadControlAttribute, QNetworkRequest::PreferCache);
+    if (!request.attribute(QNetworkRequest::CacheLoadControlAttribute).isValid())
+        request.setAttribute(QNetworkRequest::CacheLoadControlAttribute, QNetworkRequest::PreferCache);
     // Configure the request before Qt creates the network reply.
     if (request.url().scheme().compare(QStringLiteral("https"), Qt::CaseInsensitive) == 0) {
         QSslConfiguration sslConfig = request.sslConfiguration();
@@ -77,19 +75,7 @@ QNetworkReply *MyNetworkAccessManager::createRequest( QNetworkAccessManager::Ope
     }
 
     QNetworkReply *reply = QNetworkAccessManager::createRequest(op, request, outgoingData);
-    connect(reply, SIGNAL(error(QNetworkReply::NetworkError)), this, SLOT(onError(QNetworkReply::NetworkError)));
     return reply;
-}
-
-void MyNetworkAccessManager::onError(QNetworkReply::NetworkError e) {
-    qDebug() << "got network error " << (int)e;
-
-    if (e < QNetworkReply::ContentAccessDenied && e != QNetworkReply::TemporaryNetworkFailureError)
-        this->error();
-}
-
-void MyNetworkManager::onError() {
-    this->decNumRequests();
 }
 
 void MyNetworkManager::onSslErrors(QNetworkReply *reply, const QList<QSslError> &errors) {

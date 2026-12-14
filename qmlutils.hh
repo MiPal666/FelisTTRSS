@@ -25,6 +25,9 @@
 #include <QtCore/QObject>
 #include <QtCore/QVariant>
 #include <QtCore/QScopedPointer>
+#include <QtQml/QJSValue>
+
+class QNetworkAccessManager;
 
 class QMLUtils : public QObject
 {
@@ -32,11 +35,17 @@ class QMLUtils : public QObject
 public:
     static QMLUtils *instance();
 
+    Q_INVOKABLE QString apiUrl(const QString &server) const;
+    Q_INVOKABLE void apiPost(const QString &url, const QString &json,
+                             const QString &user, const QString &password,
+                             QJSValue callback);
+
     // Share a link using Harmattan Share UI
     Q_INVOKABLE void share(const QString &link, const QString &title = QString());
 
 private:
     static QScopedPointer<QMLUtils> m_instance;
+    QNetworkAccessManager *m_apiManager;
 
     explicit QMLUtils(QObject *parent = 0);
     Q_DISABLE_COPY(QMLUtils)
