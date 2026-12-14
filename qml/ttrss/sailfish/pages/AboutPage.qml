@@ -176,7 +176,7 @@ Page {
                 width: parent.width
                 wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                 font.pixelSize: Theme.fontSizeSmall
-                text: qsTr("No analytics or telemetry. Login credentials are stored locally in the application configuration, which FelisTTRSS itself does not encrypt. The embedded browser stores cookies, site data and cache. Feed content and web pages may contact external websites.")
+                text: qsTr("No analytics or telemetry. Server address and login credentials are stored in owner-only Sailfish Secrets storage protected by the device lock. Older backups may still contain plaintext credentials. The embedded browser stores cookies, site data and cache. Feed content and web pages may contact external websites.")
             }
             Button {
                 anchors.horizontalCenter: parent.horizontalCenter

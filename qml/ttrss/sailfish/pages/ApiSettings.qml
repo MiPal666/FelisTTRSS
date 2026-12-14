@@ -102,6 +102,7 @@ Dialog {
             TextSwitch {
                 id: httpAuth
                 text: qsTr('Additional HTTP Auth?')
+                description: qsTr("Only if your web server or reverse proxy requires additional HTTP Basic authentication.")
                 checked: settings.httpauthusername.length > 0 || settings.httpauthpassword.length > 0
             }
 

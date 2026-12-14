@@ -72,6 +72,7 @@ MouseArea {
             anchors.right: parent.right
             anchors.margins: Theme.paddingSmall
 
+            textFormat: Text.PlainText
             wrapMode: Text.WrapAtWordBoundaryOrAnywhere
             font.family: Theme.fontFamilyHeading
             font.pixelSize: Theme.fontSizeSmall
