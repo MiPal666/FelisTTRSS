@@ -14,7 +14,7 @@ Name:       harbour-felisttrss
 %{?qtc_builddir:%define _builddir %qtc_builddir}
 Summary:    FelisTTRSS
 Version:    1.0.1
-Release:    0.4
+Release:    0.5
 Group:      Applications/Internet
 License:    GPL-2.0-or-later AND Apache-2.0
 URL:        https://github.com/MiPal666/FelisTTRSS
@@ -79,6 +79,8 @@ rm -rf %{buildroot}
 %qmake5_install
 
 # >> install post
+# Record the final RPM version independently of incremental C++ compilation.
+echo '%{version}-%{release}' > %{buildroot}%{_datadir}/%{name}/version
 # << install post
 
 desktop-file-install --delete-original       \

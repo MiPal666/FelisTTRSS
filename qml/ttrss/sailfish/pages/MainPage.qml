@@ -35,9 +35,6 @@ Page {
         anchors.fill: parent
 
         PullDownMenu {
-            MenuLabel {
-                text: "FelisTTRSS " + rootWindow.appVersion
-            }
             MenuItem {
                 text: qsTr("About")
                 onClicked: {

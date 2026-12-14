@@ -131,3 +131,14 @@ sfdk build-shell sh -c 'mkdir -p tests/.secrets-build && cd tests/.secrets-build
 ```
 
 Copy tests/.secrets-build/felisttrss-secrets-probe to the device and run it as the normal user. It compiles Settings with a test-only secret namespace (FelisTTRSS-test/account-), uses a temporary XDG_CONFIG_HOME, and never opens the production configuration. The service may request device authentication. It verifies replacement and physical deletion, simulated journal interruption before and after the active pointer is published, invalid journal fail-closed behavior, missing secret fail-closed behavior, retry, and cleanup. It does not stop the system daemon or simulate a real power loss. Failed initial controls invalidate dependent tests. Never ship this probe in an RPM.
+
+## Packaged version display (0.5 onward)
+
+The RPM install step writes `/usr/share/harbour-felisttrss/version` from the final RPM version and release macros. About reads this packaged value via the application version property. Non-RPM builds fall back to the compile-time value. This prevents a reused object file from displaying the previous RPM release. Verify after a complete app restart:
+
+```sh
+rpm -q --qf '%{VERSION}-%{RELEASE}\n' harbour-felisttrss
+cat /usr/share/harbour-felisttrss/version
+```
+
+Both values and About must match. The temporary version labels in pull-down menus have been removed.

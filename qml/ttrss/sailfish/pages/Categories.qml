@@ -35,9 +35,6 @@ Page {
         model: categoryModel
 
         PullDownMenu {
-            MenuLabel {
-                text: "FelisTTRSS " + rootWindow.appVersion
-            }
             MenuItem {
                 text: qsTr("About")
                 onClicked: pageStack.push(Qt.resolvedUrl("AboutPage.qml"))

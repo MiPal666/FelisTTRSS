@@ -16,6 +16,7 @@
 #include <QtCore/QLockFile>
 #include <QtCore/QDir>
 #include <QtCore/QFileInfo>
+#include <QtCore/QFile>
 #include <QtCore/QStandardPaths>
 #include <QtCore/QDebug>
 #include <QtCore/QScopedPointer>
@@ -37,7 +38,16 @@ Q_DECL_EXPORT int main(int argc, char *argv[])
     umask(0077);
     QScopedPointer<QGuiApplication> app(SailfishApp::application(argc, argv));
 
-    app->setApplicationVersion(APP_VERSION);
+    // RPM writes this file directly from its final version/release metadata.
+    // It remains accurate even if an incremental build reuses object files.
+    QString version = QStringLiteral(APP_VERSION);
+    QFile packagedVersion(QStringLiteral("/usr/share/harbour-felisttrss/version"));
+    if (packagedVersion.open(QIODevice::ReadOnly)) {
+        const QString value = QString::fromUtf8(packagedVersion.read(256)).trimmed();
+        if (!value.isEmpty())
+            version = value;
+    }
+    app->setApplicationVersion(version);
     app->setApplicationName(QStringLiteral("felisttrss"));
     app->setOrganizationName(QStringLiteral("cz.feliscatus"));
     app->setOrganizationDomain(QStringLiteral("feliscatus.cz"));
@@ -66,7 +76,7 @@ Q_DECL_EXPORT int main(int argc, char *argv[])
     QQuickView *viewer = SailfishApp::createView();
     viewer->engine()->setNetworkAccessManagerFactory(MyNetworkManager::instance());
     viewer->rootContext()->setContextProperty("network", MyNetworkManager::instance());
-    viewer->rootContext()->setContextProperty("APP_VERSION", QStringLiteral(APP_VERSION));
+    viewer->rootContext()->setContextProperty("APP_VERSION", app->applicationVersion());
     viewer->rootContext()->setContextProperty("QMLUtils", QMLUtils::instance());
     viewer->rootContext()->setContextProperty("settings", Settings::instance());
 
