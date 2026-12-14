@@ -27,20 +27,24 @@ import QtQuick 2.0
 import Sailfish.Silica 1.0
 
 MouseArea {
+    id: banner
     width: parent.width
-    height: Theme.itemSizeSmall
+    // Match the internal browser's portrait safe inset on cutout devices.
+    y: parent.height >= parent.width ? Math.max(0, Screen.topCutout.height) : 0
+    height: Math.max(Theme.itemSizeSmall, label.implicitHeight + 2 * Theme.paddingSmall)
+    property bool shown: false
     clip: true
     visible: box.y > -height
 
     function show(message) {
         label.text = message;
-        box.y = 0;
+        banner.shown = true;
         notificationTimer.restart();
     }
 
     Rectangle {
         id: box
-        y: -height
+        y: banner.shown ? 0 : -height
         width: parent.width
         height: parent.height
         color: Theme.highlightBackgroundColor
@@ -52,21 +56,20 @@ MouseArea {
 
         Image {
             id: icon
-            anchors.top: parent.top
+            anchors.verticalCenter: parent.verticalCenter
             anchors.left: parent.left
-            anchors.bottom: parent.bottom
-            anchors.margins: Theme.paddingSmall
-            width: height
+            anchors.leftMargin: Theme.paddingSmall
+            width: Theme.iconSizeSmall
+            height: width
 
             source: "image://theme/icon-lock-warning"
         }
 
         Label {
             id: label
-            anchors.top: parent.top
+            anchors.verticalCenter: parent.verticalCenter
             anchors.left: icon.right
             anchors.right: parent.right
-            anchors.bottom: parent.bottom
             anchors.margins: Theme.paddingSmall
 
             wrapMode: Text.WrapAtWordBoundaryOrAnywhere
@@ -79,15 +82,16 @@ MouseArea {
 
     Timer {
         id: notificationTimer
-        interval: 3000
+        interval: 5000
+        repeat: false
 
         onTriggered: {
-            box.y = -height;
+            banner.shown = false;
         }
     }
 
     onClicked: {
-        box.y = -height;
+        banner.shown = false;
         notificationTimer.stop();
     }
 }
