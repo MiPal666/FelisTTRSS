@@ -20,6 +20,20 @@
  */
 
 #include "qmlutils.hh"
+#include "mynetworkmanager.hh"
+
+#include <QtCore/QUrl>
+#include <QtCore/QCoreApplication>
+#include <QtCore/QDateTime>
+#include <QtCore/QDir>
+#include <QtCore/QFile>
+#include <QtCore/QFileInfo>
+#include <QtCore/QRegularExpression>
+#include <QtCore/QSaveFile>
+#include <QtCore/QStandardPaths>
+#include <QtCore/QTimer>
+#include <QtNetwork/QNetworkRequest>
+#include <QtNetwork/QNetworkReply>
 
 #if defined(SHAREUI)
 #include <MDataUri>
@@ -28,7 +42,7 @@
 
 QScopedPointer<QMLUtils> QMLUtils::m_instance(0);
 
-QMLUtils::QMLUtils(QObject *parent) : QObject(parent) {
+QMLUtils::QMLUtils(QObject *parent) : QObject(parent), m_apiManager(nullptr) {
 }
 
 QMLUtils *QMLUtils::instance() {
@@ -36,6 +50,225 @@ QMLUtils *QMLUtils::instance() {
         m_instance.reset(new QMLUtils);
 
     return m_instance.data();
+}
+
+QString QMLUtils::apiUrl(const QString &server) const {
+    QString input = server.trimmed();
+    if (input.isEmpty())
+        return QString();
+    // Require explicit HTTPS; never silently upgrade an explicitly insecure URL.
+    QUrl url(input, QUrl::StrictMode);
+    if (!url.isValid() || url.scheme() != QStringLiteral("https") ||
+            url.host().isEmpty() || url.authority().contains(QLatin1Char('@')) ||
+            url.hasQuery() || url.hasFragment())
+        return QString();
+
+    QString path = url.path(QUrl::FullyEncoded);
+    if (!path.endsWith(QLatin1Char('/')))
+        path += QLatin1Char('/');
+    if (!path.endsWith(QStringLiteral("/api/")))
+        path += QStringLiteral("api/");
+    url.setPath(path, QUrl::StrictMode);
+    return url.toString(QUrl::FullyEncoded);
+}
+
+void QMLUtils::apiPost(const QString &address, const QString &json,
+                       const QString &user, const QString &password,
+                       QJSValue callback) {
+    if (!callback.isCallable())
+        return;
+    if (address.isEmpty() || apiUrl(address) != address ||
+            user.contains(QLatin1Char(':'))) {
+        QTimer::singleShot(0, this, [callback]() mutable {
+            callback.call(QJSValueList() << QJSValue(0) << QJSValue(QString())
+                          << QJSValue(QString()) << QJSValue(QStringLiteral("INVALID_API_URL")));
+        });
+        return;
+    }
+
+    if (!m_apiManager)
+        m_apiManager = MyNetworkManager::instance()->createApiManager(this);
+
+    QNetworkRequest request{QUrl(address)};
+    request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json; charset=utf-8"));
+    request.setAttribute(QNetworkRequest::CacheLoadControlAttribute, QNetworkRequest::AlwaysNetwork);
+    request.setAttribute(QNetworkRequest::CacheSaveControlAttribute, false);
+    request.setAttribute(QNetworkRequest::CookieLoadControlAttribute, QNetworkRequest::Manual);
+    request.setAttribute(QNetworkRequest::CookieSaveControlAttribute, QNetworkRequest::Manual);
+    request.setAttribute(QNetworkRequest::AuthenticationReuseAttribute, QNetworkRequest::Manual);
+#if QT_VERSION >= QT_VERSION_CHECK(5, 9, 0)
+    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
+#else
+    request.setAttribute(QNetworkRequest::FollowRedirectsAttribute, false);
+#endif
+    if (!user.isEmpty())
+        request.setRawHeader("Authorization", "Basic " + (user + QLatin1Char(':') + password).toUtf8().toBase64());
+
+    QNetworkReply *reply = m_apiManager->post(request, json.toUtf8());
+    QTimer::singleShot(30000, reply, [reply]() {
+        if (reply->isRunning())
+            reply->abort();
+    });
+    connect(reply, &QNetworkReply::finished, this, [reply, callback]() mutable {
+        const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        const QString contentType = reply->header(QNetworkRequest::ContentTypeHeader).toString();
+        QString body;
+        QString error;
+        if (status >= 300 && status < 400)
+            error = QStringLiteral("API_REDIRECT_BLOCKED");
+        else if (reply->error() != QNetworkReply::NoError)
+            error = QStringLiteral("API_NETWORK_ERROR");
+        else
+            body = QString::fromUtf8(reply->readAll());
+
+        reply->deleteLater();
+        callback.call(QJSValueList() << QJSValue(status) << QJSValue(contentType)
+                      << QJSValue(body) << QJSValue(error));
+    });
+}
+
+namespace {
+QString dataRoot() {
+    return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+}
+QString cacheRoot() {
+    return QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
+}
+const QString guardName = QStringLiteral("/__FELISTTRSS_STARTUP_GUARD__");
+const QString countName = QStringLiteral("/__FELISTTRSS_STARTUP_FAILURES__");
+const QString markerName = QStringLiteral("/__PREFS_WRITTEN__");
+
+bool safeRoot(const QString &path) {
+    return !path.isEmpty() && QFileInfo(path).isDir() && !QFileInfo(path).isSymLink()
+            && QFileInfo(path).canonicalFilePath() == QDir::cleanPath(path);
+}
+
+bool removeRegularFile(const QString &path) {
+    const QFileInfo info(path);
+    if (info.isSymLink() || (info.exists() && !info.isFile()))
+        return false;
+    return !info.exists() || QFile::remove(path);
+}
+
+bool writeSmallFile(const QString &path, const QByteArray &data) {
+    if (QFileInfo(path).isSymLink())
+        return false;
+    QSaveFile file(path);
+    return file.open(QIODevice::WriteOnly) && file.write(data) == data.size() && file.commit();
+}
+
+int readFailureCount(const QString &path) {
+    if (QFileInfo(path).isSymLink() || !QFileInfo(path).isFile())
+        return 0;
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly))
+        return 0;
+    bool ok = false;
+    int count = file.read(16).trimmed().toInt(&ok);
+    return ok ? qBound(0, count, 3) : 0;
+}
+
+// Never recurse into symlinks. Only called for explicitly named old recovery
+// profiles under this application's verified cache root.
+bool removeProfileTree(const QString &path) {
+    QFileInfo info(path);
+    if (info.isSymLink())
+        return QFile::remove(path);
+    if (!info.isDir())
+        return QFile::remove(path);
+    QDir dir(path);
+    const auto entries = dir.entryInfoList(QDir::AllEntries | QDir::Hidden |
+                                          QDir::System | QDir::NoDotAndDotDot);
+    for (const QFileInfo &entry : entries) {
+        if (!removeProfileTree(entry.absoluteFilePath()))
+            return false;
+    }
+    return QDir().rmdir(path);
+}
+
+void pruneRecoveryProfiles(const QString &root) {
+    if (!safeRoot(root))
+        return;
+    QDir dir(root);
+    const QRegularExpression pattern(QStringLiteral("^\\.mozilla\\.recovery-[0-9]{8}-[0-9]{6}(?:-[0-9]{3})?$"));
+    const auto entries = dir.entryInfoList(QDir::Dirs | QDir::Hidden | QDir::NoDotAndDotDot |
+                                           QDir::NoSymLinks, QDir::Name | QDir::Reversed);
+    bool kept = false;
+    for (const QFileInfo &entry : entries) {
+        if (!pattern.match(entry.fileName()).hasMatch())
+            continue;
+        const QString stamp = entry.fileName().mid(QStringLiteral(".mozilla.recovery-").size(), 15);
+        const QDateTime when = QDateTime::fromString(stamp, QStringLiteral("yyyyMMdd-hhmmss"));
+        // Keep at most one recent recovery profile, for at most seven days.
+        if (!kept && when.isValid() && when <= QDateTime::currentDateTime() &&
+                when.daysTo(QDateTime::currentDateTime()) < 7) {
+            kept = true;
+            continue;
+        }
+        if (!removeProfileTree(entry.absoluteFilePath()))
+            qWarning("FelisTTRSS: old browser recovery profile cleanup failed");
+    }
+}
+}
+
+void QMLUtils::prepareWebEngineProfileRecovery() {
+    const QString data = dataRoot(), cache = cacheRoot();
+    if (!safeRoot(data) || cache.isEmpty() || QFileInfo(cache).isSymLink())
+        return;
+    if (!QDir().mkpath(cache) || !safeRoot(cache))
+        return;
+
+    // Remove private diagnostic files from historical debug installations.
+    removeRegularFile(data + QStringLiteral("/felisttrss-debug.log"));
+    removeRegularFile(data + QStringLiteral("/felisttrss-debug.log.1"));
+
+    const QString guard = data + guardName, count = data + countName;
+    const QString marker = data + markerName;
+    const QString profile = cache + QStringLiteral("/.mozilla");
+    const QFileInfo profileInfo(profile), markerInfo(marker);
+    const bool previousFailure = QFileInfo(guard).isFile() && !QFileInfo(guard).isSymLink();
+    const int failures = previousFailure ? qMin(3, readFailureCount(count) + 1) : 0;
+    const bool missingProfile = !profileInfo.exists() && !profileInfo.isSymLink();
+    const bool validMarker = markerInfo.isFile() && !markerInfo.isSymLink();
+
+    if (validMarker && (missingProfile || failures >= 3)) {
+        // A missing profile needs only a marker reset. For repeated failed
+        // launches preserve the existing profile before resetting the marker.
+        bool moved = missingProfile;
+        QString backupName;
+        if (!missingProfile && profileInfo.isDir() && !profileInfo.isSymLink()) {
+            backupName = QStringLiteral(".mozilla.recovery-") +
+                    QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-hhmmss-zzz"));
+            moved = QDir(cache).rename(QStringLiteral(".mozilla"), backupName);
+        }
+        if (moved) {
+            if (removeRegularFile(marker)) {
+                m_browserRecoveryPerformed = true;
+                removeRegularFile(count);
+            } else {
+                // Restore the profile if we could not reset the marker.
+                if (!backupName.isEmpty() && !QDir(cache).rename(backupName, QStringLiteral(".mozilla")))
+                    qWarning("FelisTTRSS: browser recovery rollback failed");
+                qWarning("FelisTTRSS: browser preference reset failed");
+            }
+        }
+    }
+
+    pruneRecoveryProfiles(cache);
+    if (writeSmallFile(count, QByteArray::number(m_browserRecoveryPerformed ? 0 : failures)))
+        m_startupGuardArmed = writeSmallFile(guard, QByteArray::number(QCoreApplication::applicationPid()));
+}
+
+void QMLUtils::markStartupSuccessful() {
+    if (!m_startupGuardArmed)
+        return;
+    const QString data = dataRoot();
+    if (!safeRoot(data))
+        return;
+    if (removeRegularFile(data + guardName)) {
+        removeRegularFile(data + countName);
+        m_startupGuardArmed = false;
+    }
 }
 
 void QMLUtils::share(const QString &link, const QString &title) {

@@ -13,7 +13,7 @@ Name:       harbour-felisttrss
 %{!?qtc_make:%define qtc_make make}
 %{?qtc_builddir:%define _builddir %qtc_builddir}
 Summary:    FelisTTRSS
-Version:    1.0.0
+Version:    1.0.1
 Release:    1
 Group:      Applications/Internet
 License:    GPL-2.0-or-later AND Apache-2.0
@@ -22,10 +22,13 @@ Source0:    %{name}-%{version}.tar.bz2
 Source100:  harbour-felisttrss.yaml
 Requires:   sailfishsilica-qt5 >= 0.10.9
 Requires:   sailfish-components-webview-qt5
+Requires:   sailfishsecretsdaemon
 Requires:   qt5-plugin-imageformat-ico
 BuildRequires:  pkgconfig(Qt5Quick)
 BuildRequires:  pkgconfig(Qt5Qml)
 BuildRequires:  pkgconfig(Qt5Core)
+BuildRequires:  pkgconfig(Qt5Network)
+BuildRequires:  pkgconfig(sailfishsecrets)
 BuildRequires:  pkgconfig(sailfishapp) >= 0.0.10
 BuildRequires:  sailfish-components-webview-qt5
 BuildRequires:  qt5-qttools-linguist
@@ -76,6 +79,8 @@ rm -rf %{buildroot}
 %qmake5_install
 
 # >> install post
+# Record the final RPM version independently of incremental C++ compilation.
+echo '%{version}-%{release}' > %{buildroot}%{_datadir}/%{name}/version
 # << install post
 
 desktop-file-install --delete-original       \

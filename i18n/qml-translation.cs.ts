@@ -176,17 +176,14 @@
             <source>More Felis applications</source>
             <translation>Další aplikace Felis</translation>
         </message>
-        <message>
-            <location filename="../qml/ttrss/sailfish/pages/AboutPage.qml" />
-            <source>No analytics or telemetry. Login credentials are stored locally in the application configuration, which FelisTTRSS itself does not encrypt. The embedded browser stores cookies, site data and cache. Feed content and web pages may contact external websites.</source>
-            <translation>Bez analytiky a telemetrie. Přihlašovací údaje jsou uloženy lokálně v konfiguraci aplikace, kterou FelisTTRSS sama nešifruje. Integrovaný prohlížeč ukládá cookies, data webů a mezipaměť. Obsah kanálů a webové stránky mohou kontaktovat externí weby.</translation>
-        </message>
+        
         <message>
             <location filename="../qml/ttrss/sailfish/pages/AboutPage.qml" />
             <source>Google Material Icons are licensed under Apache License 2.0. Third-party components retain their own licenses.</source>
             <translation>Ikony Google Material Icons jsou licencovány pod Apache License 2.0. Komponenty třetích stran si zachovávají vlastní licence.</translation>
         </message>
-    </context>
+        <message><source>No analytics or telemetry. Server address and login credentials are stored in owner-only Sailfish Secrets storage protected by the device lock. Older backups may still contain plaintext credentials. The embedded browser stores cookies, site data and cache. Feed content and web pages may contact external websites.</source><translation>Bez analytiky a telemetrie. Adresa serveru a přihlašovací údaje jsou uloženy v Sailfish Secrets s přístupem pouze pro vlastníka, chráněné zámkem zařízení. Starší zálohy mohou stále obsahovat nešifrované přihlašovací údaje. Interní prohlížeč ukládá cookies, data webů a cache. Obsah kanálů a webové stránky mohou kontaktovat externí weby.</translation></message>
+</context>
     <context>
         <name>AddSubscription</name>
         <message>
@@ -293,7 +290,8 @@
             <source>Restore</source>
             <translation>Vrátit změny</translation>
         </message>
-    </context>
+        <message><source>Only if your web server or reverse proxy requires additional HTTP Basic authentication.</source><translation>Pouze pokud váš webový server nebo reverzní proxy vyžaduje dodatečné ověřování HTTP Basic.</translation></message>
+</context>
     <context>
         <name>Categories</name>
         <message>
@@ -934,7 +932,11 @@
             <source>Next</source>
             <translation>Další</translation>
         </message>
-    </context>
+        <message><source>Retry secure storage</source><translation>Znovu načíst zabezpečené úložiště</translation></message>
+    <message><source>Enter a valid HTTPS server address.</source><translation>Zadejte platnou HTTPS adresu serveru.</translation></message>
+    <message><source>API redirect blocked. Enter the final HTTPS server address.</source><translation>Přesměrování API bylo zablokováno. Zadejte cílovou HTTPS adresu serveru.</translation></message>
+    <message><source>Network or TLS error.</source><translation>Chyba sítě nebo TLS.</translation></message>
+</context>
     <context>
         <name>NoteEditor</name>
         <message>
@@ -1355,7 +1357,20 @@
             <source>One-shot action. Cookies, site storage and cached web content will be deleted on the next FelisTTRSS start, then this option resets automatically.</source>
             <translation>Jednorázová volba. Cookies, data webů a webová mezipaměť se smažou při příštím spuštění FelisTTRSS a volba se potom automaticky vypne.</translation>
         </message>
-    </context>
+        <message><source>Configuration error. Restart the app.</source><translation>Chyba konfigurace. Restartujte aplikaci.</translation></message>
+    <message><source>Cannot protect application configuration.</source><translation>Konfiguraci aplikace nelze zabezpečit.</translation></message>
+    <message><source>Secure storage cleanup failed. Retry.</source><translation>Úklid zabezpečeného úložiště selhal. Zkuste to znovu.</translation></message>
+    <message><source>Invalid secure storage reference.</source><translation>Neplatný odkaz na zabezpečené úložiště.</translation></message>
+    <message><source>Cannot read secure login. Retry.</source><translation>Nelze načíst zabezpečené přihlašovací údaje. Zkuste to znovu.</translation></message>
+    <message><source>Cannot remove old login data.</source><translation>Nelze odstranit staré přihlašovací údaje.</translation></message>
+    <message><source>Invalid login details.</source><translation>Neplatné přihlašovací údaje.</translation></message>
+    <message><source>Cannot prepare secure login storage. Restart the app.</source><translation>Nelze připravit zabezpečené úložiště přihlášení. Restartujte aplikaci.</translation></message>
+    <message><source>Cannot store secure login. Retry.</source><translation>Nelze bezpečně uložit přihlašovací údaje. Zkuste to znovu.</translation></message>
+    <message><source>Secure login verification failed. Retry.</source><translation>Ověření uložených přihlašovacích údajů selhalo. Zkuste to znovu.</translation></message>
+    <message><source>Cannot commit secure login. Restart the app.</source><translation>Nelze dokončit bezpečné uložení přihlašovacích údajů. Restartujte aplikaci.</translation></message>
+    <message><source>Secure login cleanup failed. Retry.</source><translation>Úklid zabezpečených přihlašovacích údajů selhal. Zkuste to znovu.</translation></message>
+    <message><source>One-shot action. Cookies, site storage and cached web content will be cleared the next time the internal browser starts, then this option resets automatically.</source><translation>Jednorázová akce. Cookies, úložiště webových stránek a cache budou vymazány při příštím otevření interního prohlížeče. Poté se tato volba automaticky vypne.</translation></message>
+</context>
     <context>
         <name>SettingsItem</name>
         <message>
@@ -1429,4 +1444,7 @@
             <translation>Externí</translation>
         </message>
     </context>
+<context><name>harbour-felisttrss</name>
+    <message><source>Browser profile recovered. Website sign-in may be required.</source><translation>Profil prohlížeče byl obnoven. Může být nutné znovu se přihlásit na webové stránky.</translation></message>
+</context>
 </TS>

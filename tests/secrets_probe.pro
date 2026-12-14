@@ -1,0 +1,11 @@
+QT += core network qml
+QT -= gui
+CONFIG += console c++11 link_pkgconfig
+CONFIG -= app_bundle
+PKGCONFIG += sailfishsecrets
+DEFINES += FELISTTRSS_SECRETS_TEST
+TEMPLATE = app
+TARGET = felisttrss-secrets-probe
+INCLUDEPATH += $$PWD/..
+SOURCES += $$PWD/secrets_probe.cpp $$PWD/../settings.cpp $$PWD/../qmlutils.cpp $$PWD/../mynetworkmanager.cpp
+HEADERS += $$PWD/../settings.hh $$PWD/../qmlutils.hh $$PWD/../mynetworkmanager.hh

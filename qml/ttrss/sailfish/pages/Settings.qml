@@ -81,24 +81,6 @@ Dialog {
                 }
             }
 
-            ComboBox {
-                id: minimumSSLVersionSetting
-                label: qsTr("Minimum Ssl Version")
-                currentIndex: settings.minSSLVersion
-                description: qsTr('Specify a minimum protocol version for your SSL connection. This might be necessary when your server does not allow connections with older (insecure) protocols. However, your server might not support the newest protocol.')
-
-                menu: ContextMenu {
-                    MenuItem { text: qsTr("Any") }
-                    MenuItem { text: qsTr("SslV2")
-                        color: down || highlighted ? Theme.secondaryColor : Theme.secondaryHighlightColor }
-                    MenuItem { text: qsTr("SslV3")
-                        color: down || highlighted ? Theme.secondaryColor : Theme.secondaryHighlightColor }
-                    MenuItem { text: qsTr("TlsV1.0") }
-                    MenuItem { text: qsTr("TlsV1.1") }
-                    MenuItem { text: qsTr("TlsV1.2") }
-                }
-            }
-
             // -- Feeds --
             SectionHeader {
                 text: qsTr("Feeds")
@@ -183,7 +165,7 @@ Dialog {
                 id: clearBrowserDataSetting
                 width: parent.width
                 text: qsTr("Clear browser data on next start")
-                description: qsTr("One-shot action. Cookies, site storage and cached web content will be deleted on the next FelisTTRSS start, then this option resets automatically.")
+                description: qsTr("One-shot action. Cookies, site storage and cached web content will be cleared the next time the internal browser starts, then this option resets automatically.")
                 checked: false
             }
 
@@ -196,7 +178,6 @@ Dialog {
         settings.useAutologin = autoLoginSetting.checked
         //settings.useAllFeedsOnStartup = useAllFeedsOnStartupSetting.checked
         settings.startpage = startPage.currentIndex
-        settings.minSSLVersion = minimumSSLVersionSetting.currentIndex
 
         // Feeds
         settings.displayIcons = showIconsSetting.checked

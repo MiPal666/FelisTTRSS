@@ -162,11 +162,7 @@
             <source>Original contributors</source>
             <translation>Original contributors</translation>
         </message>
-        <message>
-            <location filename="../qml/ttrss/sailfish/pages/AboutPage.qml" />
-            <source>No analytics or telemetry. Login credentials are stored locally in the application configuration, which FelisTTRSS itself does not encrypt. The embedded browser stores cookies, site data and cache. Feed content and web pages may contact external websites.</source>
-            <translation>No analytics or telemetry. Login credentials are stored locally in the application configuration, which FelisTTRSS itself does not encrypt. The embedded browser stores cookies, site data and cache. Feed content and web pages may contact external websites.</translation>
-        </message>
+        
         <message>
             <location filename="../qml/ttrss/sailfish/pages/AboutPage.qml" />
             <source>FelisTTRSS is free software distributed under the GNU GPL version 2 or later and comes with absolutely no warranty. See the License for details.</source>
@@ -182,7 +178,8 @@
             <source>The original project source code is available at %1.</source>
             <translation>The original project source code is available at %1.</translation>
         </message>
-    </context>
+        <message><source>No analytics or telemetry. Server address and login credentials are stored in owner-only Sailfish Secrets storage protected by the device lock. Older backups may still contain plaintext credentials. The embedded browser stores cookies, site data and cache. Feed content and web pages may contact external websites.</source><translation>No analytics or telemetry. Server address and login credentials are stored in owner-only Sailfish Secrets storage protected by the device lock. Older backups may still contain plaintext credentials. The embedded browser stores cookies, site data and cache. Feed content and web pages may contact external websites.</translation></message>
+</context>
 <context>
     <name>AddSubscription</name>
     <message>
@@ -289,6 +286,7 @@
         <source>Restore</source>
         <translation>Restore</translation>
     </message>
+    <message><source>Only if your web server or reverse proxy requires additional HTTP Basic authentication.</source><translation>Only if your web server or reverse proxy requires additional HTTP Basic authentication.</translation></message>
 </context>
 <context>
     <name>Categories</name>
@@ -915,6 +913,10 @@
         <source>Next</source>
         <translation>Next</translation>
     </message>
+    <message><source>Retry secure storage</source><translation>Retry secure storage</translation></message>
+    <message><source>Enter a valid HTTPS server address.</source><translation>Enter a valid HTTPS server address.</translation></message>
+    <message><source>API redirect blocked. Enter the final HTTPS server address.</source><translation>API redirect blocked. Enter the final HTTPS server address.</translation></message>
+    <message><source>Network or TLS error.</source><translation>Network or TLS error.</translation></message>
 </context>
 <context>
     <name>NoteEditor</name>
@@ -1306,6 +1308,19 @@
         <source>Clears cookies, site storage and cached web content after restarting FelisTTRSS.</source>
         <translation>Clears cookies, site storage and cached web content after restarting FelisTTRSS.</translation>
     </message>
+    <message><source>Configuration error. Restart the app.</source><translation>Configuration error. Restart the app.</translation></message>
+    <message><source>Cannot protect application configuration.</source><translation>Cannot protect application configuration.</translation></message>
+    <message><source>Secure storage cleanup failed. Retry.</source><translation>Secure storage cleanup failed. Retry.</translation></message>
+    <message><source>Invalid secure storage reference.</source><translation>Invalid secure storage reference.</translation></message>
+    <message><source>Cannot read secure login. Retry.</source><translation>Cannot read secure login. Retry.</translation></message>
+    <message><source>Cannot remove old login data.</source><translation>Cannot remove old login data.</translation></message>
+    <message><source>Invalid login details.</source><translation>Invalid login details.</translation></message>
+    <message><source>Cannot prepare secure login storage. Restart the app.</source><translation>Cannot prepare secure login storage. Restart the app.</translation></message>
+    <message><source>Cannot store secure login. Retry.</source><translation>Cannot store secure login. Retry.</translation></message>
+    <message><source>Secure login verification failed. Retry.</source><translation>Secure login verification failed. Retry.</translation></message>
+    <message><source>Cannot commit secure login. Restart the app.</source><translation>Cannot commit secure login. Restart the app.</translation></message>
+    <message><source>Secure login cleanup failed. Retry.</source><translation>Secure login cleanup failed. Retry.</translation></message>
+    <message><source>One-shot action. Cookies, site storage and cached web content will be cleared the next time the internal browser starts, then this option resets automatically.</source><translation>One-shot action. Cookies, site storage and cached web content will be cleared the next time the internal browser starts, then this option resets automatically.</translation></message>
 </context>
 <context>
     <name>SettingsItem</name>
@@ -1339,4 +1354,7 @@
         <translation>Show all</translation>
     </message>
 </context>
-<context><name>ShowAllSwitch</name><message><location filename="../qml/ttrss/sailfish/items/ShowAllSwitch.qml"/><source>View</source><translation>View</translation></message><message><location filename="../qml/ttrss/sailfish/items/ShowAllSwitch.qml"/><source>Unread articles</source><translation>Unread articles</translation></message><message><location filename="../qml/ttrss/sailfish/items/ShowAllSwitch.qml"/><source>All articles</source><translation>All articles</translation></message></context></TS>
+<context><name>ShowAllSwitch</name><message><location filename="../qml/ttrss/sailfish/items/ShowAllSwitch.qml"/><source>View</source><translation>View</translation></message><message><location filename="../qml/ttrss/sailfish/items/ShowAllSwitch.qml"/><source>Unread articles</source><translation>Unread articles</translation></message><message><location filename="../qml/ttrss/sailfish/items/ShowAllSwitch.qml"/><source>All articles</source><translation>All articles</translation></message></context><context><name>harbour-felisttrss</name>
+    <message><source>Browser profile recovered. Website sign-in may be required.</source><translation>Browser profile recovered. Website sign-in may be required.</translation></message>
+</context>
+</TS>

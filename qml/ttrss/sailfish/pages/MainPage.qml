@@ -27,6 +27,7 @@ Page {
     id: dialog
 
     property bool doAutoLogin: true
+    property bool autoLoginAttempted: false
 
     SilicaFlickable {
         contentHeight: contentcontainer.height
@@ -34,9 +35,6 @@ Page {
         anchors.fill: parent
 
         PullDownMenu {
-            MenuLabel {
-                text: "FelisTTRSS " + rootWindow.appVersion
-            }
             MenuItem {
                 text: qsTr("About")
                 onClicked: {
@@ -79,7 +77,7 @@ Page {
                 onClicked: {
                     pageStack.push(Qt.resolvedUrl("ApiSettings.qml"));
                 }
-                enabled: !network.loading
+                enabled: !network.loading && settings.credentialsReady
             }
 
             Label {
@@ -102,21 +100,34 @@ Page {
                 horizontalAlignment: Text.AlignHCenter
             }
 
+            Label {
+                width: parent.width
+                wrapMode: Text.Wrap
+                text: settings.credentialError
+                visible: text.length > 0
+            }
+            Button {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: qsTr("Retry secure storage")
+                visible: !settings.credentialsReady && !settings.credentialsBusy && settings.credentialRetryAllowed
+                onClicked: settings.loadCredentials()
+            }
+
             Button {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: qsTr("Login")
                 width: Math.floor(parent.width / 2)
                 onClicked: startLogin()
-                enabled: !network.loading &&
+                enabled: !network.loading && settings.credentialsReady &&
                          settings.username.length > 0 &&
                          settings.password.length > 0 &&
-                         settings.servername.length > 0
+                         QMLUtils.apiUrl(settings.servername).length > 0
             }
         }
     }
     BusyIndicator {
         id: busyindicator1
-        visible: network.loading
+        visible: network.loading || settings.credentialsBusy
         running: visible
         anchors {
             horizontalCenter: parent.horizontalCenter
@@ -126,13 +137,18 @@ Page {
     }
 
     function startLogin() {
+        if (!settings.credentialsReady || network.loading) return
+        if (QMLUtils.apiUrl(settings.servername).length === 0) {
+            loginDone(false, "INVALID_API_URL")
+            return
+        }
         var ttrss = rootWindow.getTTRSS()
         ttrss.initState(settings.showAll)
         ttrss.setLoginDetails(settings.username, settings.password, settings.servername)
 
         if (settings.httpauthusername != '' && settings.httpauthpassword != '') {
             ttrss.setHttpAuthInfo(settings.httpauthusername, settings.httpauthpassword)
-            console.log('doing http basic auth with username ' + settings.httpauthusername)
+
         }
         ttrss.login(loginDone)
     }
@@ -150,6 +166,15 @@ Page {
                 errorMessage = qsTr('The supplied login credentials did not work.')
             }
 
+            else if (errorMessage === "INVALID_API_URL") {
+                errorMessage = qsTr("Enter a valid HTTPS server address.")
+            }
+            else if (errorMessage === "API_REDIRECT_BLOCKED") {
+                errorMessage = qsTr("API redirect blocked. Enter the final HTTPS server address.")
+            }
+            else if (errorMessage === "API_NETWORK_ERROR") {
+                errorMessage = qsTr("Network or TLS error.")
+            }
             // Let the user know
             notification.show(errorMessage)
 
@@ -234,9 +259,20 @@ Page {
         pageStack.replace(pages)
     }
 
+    function maybeAutoLogin() {
+        if (!settings.credentialsReady || autoLoginAttempted) return
+        autoLoginAttempted = true
+        if (settings.autologin && settings.useAutologin && doAutoLogin)
+            startLogin()
+    }
+
+    Connections {
+        target: settings
+        onCredentialStateChanged: dialog.maybeAutoLogin()
+    }
     Component.onCompleted: {
-        if(settings.autologin && settings.useAutologin && doAutoLogin) {
-            startLogin();
-        }
+        if (!settings.credentialsReady)
+            settings.loadCredentials()
+        maybeAutoLogin()
     }
 }

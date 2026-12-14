@@ -419,7 +419,7 @@ ListModel {
                         }
                     }
                 } else {
-                    console.warn("FelisTTRSS: star was changed, but marking articles read failed:", readError)
+                    console.warn("FelisTTRSS: star was changed, but marking articles read failed")
                 }
 
                 // Read later loses rows when a star is removed; an ordinary
@@ -607,7 +607,7 @@ ListModel {
                     root.itemUnreadChanged(root.get(index))
                 }
                 if (!readSuccessful)
-                    console.warn("FelisTTRSS: read status update failed:", readError)
+                    console.warn("FelisTTRSS: read status update failed")
 
                 // Do not remove the detail page's list entry here. It is
                 // removed by cleanupCurrentView() upon returning to the list.

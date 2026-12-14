@@ -150,21 +150,8 @@ function setImageProxy(imageProxy) {
 function setLoginDetails(username, password, url) {
     state['username'] = username
     state['password'] = password
-
-    if (url.substring(url.length-1) !== "/") {
-        url += "/"
-    }
-    if (url.substring(url.length-4) !== "api/") {
-        url += "api/"
-    }
-    if (url.substring(0,1) !== "h") {
-        url = "http://" + url
-    }
-
-    state['url'] = url
-    state['shorturl'] = url.substring(0, url.length-4)
-
-    trace(2, "api url is " + state['url'])
+    state['url'] = QMLUtils.apiUrl(url)
+    state['shorturl'] = state['url'].slice(0, -4)
 }
 
 /**
@@ -353,7 +340,7 @@ function login(callback) {
 
     var params = {
         'op': 'login',
-        'user': escape(state['username']),
+        'user': state['username'],
         'password': state['password']
     }
     networkCall(params, function(http) { process_login(callback, http) })
@@ -366,10 +353,9 @@ function process_login(callback, httpreq) {
     responsesPending['token'] = false;
 
     trace(4, "process_login");
-    trace(4, dump(response));
 
     if (!response.successful) {
-        trace(1, "Login: " + response.errorMessage);
+        trace(1, "Login: failed");
         if (callback) {
             callback(false, response.errorMessage);
         }
@@ -379,7 +365,6 @@ function process_login(callback, httpreq) {
     state['token'] = response.content.session_id;
     state['apilevel'] = response.content.api_level;
 
-    trace(5, "sucessfull login with sid " + state['token']);
 
     if(state['token'] && !processPendingRequests(callback) && callback) {
         // This action is complete (as there's no other requests to do)
@@ -427,10 +412,9 @@ function process_getConfig(callback, httpreq) {
     responsesPending['config'] = false;
 
     trace(4, "process_getConfig");
-    trace(4, dump(response));
 
     if (!response.successful) {
-        trace(1, "Get config: " + response.errorMessage);
+        trace(1, "Get config: failed");
         if (callback) {
             callback(false, response.errorMessage);
         }
@@ -484,10 +468,9 @@ function process_getPreference(callback, httpreq, key) {
     responsesPending['preference'] = false;
 
     trace(4, "process_getPreference - " + key);
-    trace(4, dump(response));
 
     if (!response.successful) {
-        trace(1, "getPreference: " + response.errorMessage);
+        trace(1, "getPreference: failed");
         if (callback) {
             callback(false, response.errorMessage);
         }
@@ -536,10 +519,9 @@ function process_updateCategories(callback, httpreq) {
     responsesPending['categories'] = false;
 
     trace(4, "process_updateCategories");
-    trace(4, dump(response));
 
     if (!response.successful) {
-        trace(1, "Update categories: " + response.errorMessage);
+        trace(1, "Update categories: failed");
         if (callback) {
             callback(false, response.errorMessage);
         }
@@ -648,10 +630,9 @@ function process_updateFeeds(callback, httpreq) {
     responsesPending['feeds'] = false;
 
     trace(4, "process_updateFeeds");
-    trace(4, dump(response));
 
     if (!response.successful) {
-        trace(1, "Update feeds: " + response.errorMessage);
+        trace(1, "Update feeds: failed");
         if (callback) {
             callback(false, response.errorMessage);
         }
@@ -735,7 +716,7 @@ function process_updateFeedItems(callback, httpreq) {
     responsesPending['feeditems'] = false;
 
     if (!response.successful) {
-        trace(1, "Update feed items: " + response.errorMessage);
+        trace(1, "Update feed items: failed");
         if (callback) {
             callback(false, response.errorMessage);
         }
@@ -799,7 +780,7 @@ function process_updateFeed(callback, httpreq) {
     responsesPending['updatefeed'] = false;
 
     if (!response.successful) {
-        trace(1, "Update feed: " + response.errorMessage);
+        trace(1, "Update feed: failed");
         if (callback) {
             callback(false, response.errorMessage);
         }
@@ -850,7 +831,7 @@ function process_catchUp(callback, httpreq) {
     responsesPending['catchup'] = false;
 
     if (!response.successful) {
-        trace(1, "Catch up: " + response.errorMessage);
+        trace(1, "Catch up: failed");
         if (callback) {
             callback(false, response.errorMessage);
         }
@@ -915,7 +896,7 @@ function process_subscribe(callback, httpreq) {
     responsesPending['subscribe'] = false;
 
     if (!response.successful) {
-        trace(1, "Subscribe: " + response.errorMessage);
+        trace(1, "Subscribe: failed");
         if (callback) {
             callback(-1);
         }
@@ -966,7 +947,7 @@ function process_unsubscribe(callback, httpreq) {
     responsesPending['unsubscribe'] = false;
 
     if (!response.successful) {
-        trace(1, "Unsubscribing: " + response.errorMessage);
+        trace(1, "Unsubscribing: failed");
         if (callback) {
             callback(false, response.errorMessage);
         }
@@ -1025,7 +1006,7 @@ function process_updateFeedStar(callback, httpreq) {
     responsesPending['feeditemstar'] = false;
 
     if (!response.successful) {
-        trace(1, "Update feeditem star: " + response.errorMessage);
+        trace(1, "Update feeditem star: failed");
         if (callback) {
             callback(false, response.errorMessage);
         }
@@ -1083,7 +1064,7 @@ function process_updateFeedRSS(callback, httpreq) {
     responsesPending['feeditemrss'] = false;
 
     if (!response.successful) {
-        trace(1, "Update feeditem rss: " + response.errorMessage);
+        trace(1, "Update feeditem rss: failed");
         if (callback) {
             callback(false, response.errorMessage);
         }
@@ -1141,7 +1122,7 @@ function process_updateFeedUnread(callback, httpreq) {
     responsesPending['feeditemunread'] = false;
 
     if (!response.successful) {
-        trace(1, "Update feeditem unread: " + response.errorMessage);
+        trace(1, "Update feeditem unread: failed");
         if (callback) {
             callback(false, response.errorMessage);
         }
@@ -1194,7 +1175,7 @@ function process_updateFeedNote(callback, httpreq) {
     responsesPending['feeditemnote'] = false;
 
     if (!response.successful) {
-        trace(1, "Update feeditem note: " + response.errorMessage);
+        trace(1, "Update feeditem note: failed");
         if (callback) {
             callback(false, response.errorMessage);
         }
@@ -1254,7 +1235,6 @@ function updateLabels(articleId, callback) {
         'sid': state['token'],
         'article_id': articleId
     }
-    console.error(">>>>======", "updateLabels", JSON.stringify(params))
 
     networkCall(params, function(http) { process_updateLabels(callback, http) });
 }
@@ -1266,14 +1246,13 @@ function process_updateLabels(callback, httpreq) {
     responsesPending['getlabel'] = false;
 
     if (!response.successful) {
-        trace(1, "Get labels: " + response.errorMessage);
+        trace(1, "Get labels: failed");
         if (callback) {
             callback(false, response.errorMessage);
         }
         return;
     }
 
-    console.error(">>>>======", "process_updateLabels", JSON.stringify(response.content))
     state['labelscache'] = response.content
 
     if(!processPendingRequests(callback) && callback) {
@@ -1315,7 +1294,6 @@ function setLabel(articleId, labelId, assign, callback) {
         'label_id': labelId,
         'assign': assign
     }
-console.error(">>>>======", "setLabel", JSON.stringify(params))
     networkCall(params, function(http) { process_setLabel(callback, http) });
 }
 
@@ -1326,7 +1304,7 @@ function process_setLabel(callback, httpreq) {
     responsesPending['setlabel'] = false;
 
     if (!response.successful) {
-        trace(1, "Set label: " + response.errorMessage);
+        trace(1, "Set label: failed");
         if (callback) {
             callback(false, response.errorMessage);
         }
@@ -1441,84 +1419,41 @@ function processPendingRequests(callback) {
 
 /** @private */
 function networkCall(params, callback) {
-    var http = new XMLHttpRequest()
-
-    trace(3, dump(params))
-
-    if (state['httpauth']['dobasicauth']) {
-        http.open("POST", state['url'], true,
-                  state['httpauth']['username'], state['httpauth']['password'])
-    } else {
-        http.open("POST", state['url'], true)
-    }
-
-    http.setRequestHeader('Content-type','application/json; charset=utf-8')
-
-    http.onreadystatechange = function() {
-        if (http.readyState === XMLHttpRequest.HEADERS_RECEIVED) {
-            trace(3, "Response Headers -->")
-            trace(3, http.getAllResponseHeaders())
-        } else if (http.readyState === XMLHttpRequest.DONE) {
-            callback(http)
-        }
-    }
-
-    http.send(JSON.stringify(params))
+    var auth = state['httpauth']
+    QMLUtils.apiPost(state['url'] || "", JSON.stringify(params),
+                     auth.dobasicauth ? auth.username : "",
+                     auth.dobasicauth ? auth.password : "",
+                     function(status, contentType, body, error) {
+                         callback({status: status, contentType: contentType,
+                                   responseText: body, transportError: error})
+                     })
 }
 
 /** @private */
 function process_readyState(httpreq) {
     var successful = false
-    var errorMessage = null
+    var errorMessage = "Error (HTTP status " + httpreq.status + ")"
     var responseObject = null
-    var responseContentType = httpreq.getResponseHeader('Content-Type')
-
-    if (httpreq.status === 200 &&
-            responseContentType.match(/json/) &&
-            httpreq.responseText &&
-            httpreq.responseText.length > 2)  {
-        //console.log(httpreq.responseText);
-
+    if (httpreq.transportError) {
+        errorMessage = httpreq.transportError
+    } else if (httpreq.status === 200 && /json/i.test(httpreq.contentType || "")) {
         try {
-            responseObject = JSON.parse(httpreq.responseText);
-
-            if (responseObject.status === 0) {
+            responseObject = JSON.parse(httpreq.responseText)
+            if (responseObject && responseObject.status === 0) {
                 successful = true
-            } else if(responseObject.content.error) {
-                errorMessage = "Error: " + responseObject.content.error
             } else {
-                errorMessage = "Error (tt-rss status " + responseObject.status + ")"
+                var code = responseObject && responseObject.content && responseObject.content.error
+                // Do not display arbitrary server response bodies or credentials.
+                errorMessage = typeof code === "string" && /^[A-Z_]{1,48}$/.test(code)
+                        ? "Error: " + code : "Invalid API response"
             }
-        }
-        catch (e) {
-            console.log(e, httpreq.responseText)
-            errorMessage = "Error (http status " + httpreq.status + ")"
-            errorMessage = "\n" + e
-        }
-    } else {
-        if (responseContentType.match(/html/)) {
-            var title = httpreq.responseText.match(/<title>(.*)<\/title>/);
-            var body = httpreq.responseText.match(/<body>[^]*<p>([^]*)<\/p>[^]*<\/body>/);
-
-            if (title && title.length === 2) {
-                errorMessage = "Error (" + title[1] + ")"
-            }
-            if (body && body.length === 2) {
-                errorMessage += "\n" + body[1]
-            }
-        }
-        else {
-            errorMessage = "Error (http status " + httpreq.status + ")"
-
-            if (httpreq.responseText) {
-                errorMessage += "\n" + httpreq.responseText
-            }
+        } catch (e) {
+            errorMessage = "Invalid JSON response"
         }
     }
-
     return {
         successful: successful,
         errorMessage: successful ? null : errorMessage,
         content: successful ? responseObject.content : null
-    };
+    }
 }

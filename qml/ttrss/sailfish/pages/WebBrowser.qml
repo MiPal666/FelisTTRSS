@@ -23,6 +23,11 @@ WebViewPage {
         if (initialLoadStarted || !WebEngine.initialized)
             return
 
+        // Gecko disk HTTP cache target, in KiB. Site storage and the rest of
+        // the profile are separate from this cache budget.
+        WebEngineSettings.setPreference("browser.cache.disk.smart_size.enabled", false, WebEngineSettings.BoolPref)
+        WebEngineSettings.setPreference("browser.cache.disk.capacity", 32768, WebEngineSettings.IntPref)
+
         // Clear browsing data through the WebEngine itself.  Deleting the
         // .mozilla profile breaks Sailfish WebView one-time preferences.
         if (settings.browserClearDataOnNextStart) {
@@ -33,7 +38,6 @@ WebViewPage {
 
         initialLoadStarted = true
         if (browserPage.initialUrl.toString().length > 0) {
-            console.log("FelisTTRSS browser requested URL:", browserPage.initialUrl)
             // One-shot assignment, not a permanent QML binding.  Redirects
             // performed by the website are therefore free to update the URL.
             webView.url = browserPage.initialUrl
@@ -86,10 +90,6 @@ WebViewPage {
         onDomContentLoadedChanged: {
             if (domContentLoaded)
                 textZoomTimer.restart()
-        }
-        onLoadedChanged: {
-            if (loaded)
-                console.log("FelisTTRSS browser final URL:", url)
         }
 
         Component.onCompleted: browserPage.startInitialLoad()

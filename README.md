@@ -7,7 +7,7 @@ It is a Sailfish-focused derivative of the original **TTRss** application by
 Hauke Schade (`cnlpete`). The original project is available at
 https://github.com/cnlpete/ttrss.
 
-Current stable release: **1.0.0** (RPM **1.0.0-1**, aarch64).
+Release version: **1.0.1** (RPM **1.0.1-1**, aarch64).
 
 ## Highlights
 
@@ -27,8 +27,9 @@ Current stable release: **1.0.0** (RPM **1.0.0-1**, aarch64).
 ## Requirements
 
 - Sailfish OS
-- a working Tiny Tiny RSS installation with the JSON API enabled
+- a working Tiny Tiny RSS installation with the JSON API enabled, HTTPS and a trusted certificate (TLS 1.2 or newer)
 - `sailfish-components-webview-qt5`
+- `sailfishsecretsdaemon`
 
 FelisTTRSS is developed and tested on Sailfish OS 5.x / aarch64.
 
@@ -38,12 +39,24 @@ See [BUILDING.md](BUILDING.md).
 
 ## Privacy
 
-FelisTTRSS has no analytics or telemetry. Login data is stored locally in the
-application configuration and is used only to connect to the Tiny Tiny RSS
-server configured by the user. The embedded browser stores its own cookies,
-site data and cache until the user clears them.
+FelisTTRSS has no analytics or telemetry. Since 1.0.1, the server address and
+login credentials are stored in owner-only Sailfish Secrets protected by the
+device lock. Existing credentials are migrated after verified read-back.
+The configuration holds preferences and opaque secret references. Older backups
+may still contain plaintext credentials. The embedded browser stores its own
+cookies, site data and cache; HTTP disk cache has a 32 MiB target.
 
 See [PRIVACY.md](PRIVACY.md) for details.
+
+## Known issue
+
+On rare occasions FelisTTRSS may fail to reopen from the Sailfish launcher,
+with application or sandbox processes still present. Restarting Lipstick has
+restored normal operation on the maintainer's device; rebooting the phone is
+another recovery option. The cause has not been established, and the issue
+predates 1.0.1. Do not remove the profile lock or disable Sailjail as a workaround.
+For diagnostic captures see [BUILDING.md](BUILDING.md). Restarting the graphical
+session can close other running applications; save your work first.
 
 ## Project
 

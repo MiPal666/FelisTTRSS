@@ -25,9 +25,10 @@ import "../items"
 
 Dialog {
     id: dialog
-    canAccept: server.text.length > 0 &&
+    canAccept: settings.credentialsReady && QMLUtils.apiUrl(server.text).length > 0 &&
                username.text.length > 0 &&
-               password.text.length > 0
+               password.text.length > 0 &&
+               (!httpAuth.checked || (httpAuthUsername.text.length > 0 && httpAuthUsername.text.indexOf(':') === -1 && httpAuthPassword.text.length > 0))
 
     SilicaFlickable {
         contentHeight: contentcontainer.height
@@ -38,7 +39,7 @@ Dialog {
             MenuItem {
                 text: qsTr("No Account Yet?")
                 onClicked: {
-                    Qt.openUrlExternally("http://tt-rss.org/redmine/projects/tt-rss/wiki");
+                    Qt.openUrlExternally("https://tt-rss.org/");
                 }
             }
         }
@@ -69,7 +70,7 @@ Dialog {
             TextField {
                 id: server
                 text: ""
-                placeholderText: qsTr("Server address")
+                placeholderText: "https://..."
                 label: qsTr("Server address")
                 width: parent.width
                 inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhUrlCharactersOnly
@@ -92,21 +93,16 @@ Dialog {
                 placeholderText: qsTr("Password")
                 label: qsTr("Password")
                 echoMode: TextInput.Password
+                inputMethodHints: Qt.ImhHiddenText | Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
                 width: parent.width
                 EnterKey.enabled: text.length > 0
                 EnterKey.iconSource: "image://theme/icon-m-enter-accept"
                 EnterKey.onClicked: focus = false
             }
             TextSwitch {
-                id: ignoreSSLErrors
-                text: qsTr('Ignore SSL Errors')
-                visible: server.text.substring(0, 5) === "https" && (settings.ignoreSSLErrors || network.gotSSLError)
-                checked: false
-            }
-
-            TextSwitch {
                 id: httpAuth
                 text: qsTr('Additional HTTP Auth?')
+                description: qsTr("Only if your web server or reverse proxy requires additional HTTP Basic authentication.")
                 checked: settings.httpauthusername.length > 0 || settings.httpauthpassword.length > 0
             }
 
@@ -127,6 +123,7 @@ Dialog {
                 text: ""
                 visible: httpAuth.checked
                 echoMode: TextInput.Password
+                inputMethodHints: Qt.ImhHiddenText | Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
                 placeholderText: qsTr("HTTP Auth Password")
                 label: qsTr("HTTP Auth Password")
                 width: parent.width
@@ -147,7 +144,6 @@ Dialog {
                     enabled: server.text !== settings.servername
                              || username.text !== settings.username
                              || password.text !== settings.password
-                             || ignoreSSLErrors.checked !== settings.ignoreSSLErrors
                              || httpAuthUsername.text !== settings.httpauthusername
                              || httpAuthPassword.text !== settings.httpauthpassword
                 }
@@ -158,7 +154,6 @@ Dialog {
                         server.text = ''
                         username.text = ''
                         password.text = ''
-                        ignoreSSLErrors.checked = false
                         httpAuth.checked = false
                         httpAuthUsername.text = ''
                         httpAuthPassword.text = ''
@@ -166,7 +161,6 @@ Dialog {
                     enabled: server.text.length > 0
                              || username.text.length > 0
                              || password.text.length > 0
-                             || ignoreSSLErrors.checked
                              || httpAuthUsername.text.length > 0
                              || httpAuthPassword.text.length > 0
                 }
@@ -175,40 +169,15 @@ Dialog {
     }
 
     function saveSettings() {
-//        // check the servername for httpauth data and set/extract those
-//        var httpauthregex = /(https?:\/\/)?(\w+):(\w+)@(\w.+)/
-//        var servername = server.text
-//        var regexres = servername.match(httpauthregex)
-
-//        if (regexres !== null) {
-//            server.text = (regexres[1] ? regexres[1] : '') + regexres[4]
-//            settings.httpauthusername = regexres[2]
-//            settings.httpauthpassword = regexres[3]
-//        } else {
-//            settings.httpauthusername = ''
-//            settings.httpauthpassword = ''
-//        }
-
-        settings.servername = server.text
-        settings.username = username.text
-        settings.password = password.text
-        settings.ignoreSSLErrors = ignoreSSLErrors.checked
-        if (httpAuth.checked) {
-            settings.httpauthusername = httpAuthUsername.text
-            settings.httpauthpassword = httpAuthPassword.text
-        }
-        else {
-            settings.httpauthusername = ''
-            settings.httpauthpassword = ''
-        }
-
+        settings.saveCredentials(server.text.trim(), username.text, password.text,
+                                 httpAuth.checked ? httpAuthUsername.text : "",
+                                 httpAuth.checked ? httpAuthPassword.text : "")
     }
 
     function restoreSettings() {
         server.text = settings.servername
         username.text = settings.username
         password.text = settings.password
-        ignoreSSLErrors.checked = settings.ignoreSSLErrors
         httpAuthUsername.text = settings.httpauthusername
         httpAuthPassword.text = settings.httpauthpassword
         httpAuth.checked = settings.httpauthusername.length > 0 && settings.httpauthpassword.length > 0
