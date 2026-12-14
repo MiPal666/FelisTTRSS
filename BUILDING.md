@@ -153,3 +153,15 @@ configuration contents, credential values, raw command lines, network requests,
 or process termination are used. The output shows process parents, wait channels,
 thread counts, deleted executable status and profile-lock PID. A snapshot cannot
 by itself establish whether the fault is in the app, launcher, or sandbox.
+
+## 1.0.1-1 release validation
+
+The development builds passed 12/12 production transport cases and 10/10
+isolated production Secrets cases on Jolla Phone 2026, plus the maintainer's
+functional and browser profile recovery checks. Journal interruptions were
+simulated, not actual power loss or a Secrets daemon outage. Sustained cache
+eviction, independent cookie/site-storage removal, age-only backup expiry and
+notification layout are not independently verified. An intermittent launcher
+reopen issue remains documented in README.md; do not disable Sailjail or remove
+the profile lock. The 1.0.1-1 package itself still requires final installation
+and smoke testing before distribution.
