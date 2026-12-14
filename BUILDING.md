@@ -88,3 +88,17 @@ and settings are unaffected. Verify actual Gecko cache preferences on-device.
 Test three incomplete startups and retention with disposable profiles only;
 never deliberately damage the user's live profile. TLS/redirect negative tests
 and credential replacement/failure cases remain outstanding.
+
+## Negative TLS test (local fixture)
+
+`tests/tls_rejection_fixture.py` runs on the phone with Python 3 and OpenSSL.
+It binds only to 127.0.0.1:18443, generates a fresh self-signed certificate
+with the correct IP SAN, and never modifies system trust. Use only a dummy
+account (both API and HTTP Basic Auth fields must contain no real credentials).
+Before changing the app account, confirm that you can re-enter your real
+account afterwards. First try an explicit HTTP URL: Save must be disabled.
+Then save https://127.0.0.1:18443 with dummy credentials and attempt login.
+The client must show a network/TLS error and the fixture must not report any
+HTTP POST. This alone does not test redirects or TLS 1.0/1.1. Stop the fixture
+and restore the original account when finished. Do not install the test
+certificate in any trust store.
