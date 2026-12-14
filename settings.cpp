@@ -105,105 +105,6 @@ void Settings::setHttpauthPassword(QString password) {
     }
 }
 
-void Settings::setIgnoreSSLErrors(bool ignoreSSLErrors) {
-    if (_ignoreSSLErrors != ignoreSSLErrors) {
-        _ignoreSSLErrors = ignoreSSLErrors;
-        m_settings->setValue("ignoreSSLErrors", _ignoreSSLErrors);
-        emit ignoreSSLErrorsChanged();
-    }
-}
-
-void Settings::setMinSSLVersion(int minSSLVersion) {
-    if (_minSSLVersion != minSSLVersion) {
-        _minSSLVersion = minSSLVersion;
-        m_settings->setValue("minSSLVersion", _minSSLVersion);
-        emit minSSLVersionChanged();
-    }
-}
-QSsl::SslProtocol Settings::getMinSSLVersion() const {
-    QSsl::SslProtocol minSSLVersionProtocol;
-    switch (_minSSLVersion) {
-    default:
-    case 0:
-        minSSLVersionProtocol = QSsl::AnyProtocol;
-        break;
-    case 1:
-        minSSLVersionProtocol = QSsl::SslV2;
-        break;
-    case 2:
-        minSSLVersionProtocol = QSsl::SslV3;
-        break;
-#if (QT_VERSION >= QT_VERSION_CHECK(5, 0, 0))
-    case 3:
-        minSSLVersionProtocol = QSsl::TlsV1_0;
-        break;
-    case 4:
-        minSSLVersionProtocol = QSsl::TlsV1_1;
-        break;
-    case 5:
-        minSSLVersionProtocol = QSsl::TlsV1_2;
-        break;
-#else
-    case 3:
-        minSSLVersionProtocol = QSsl::TlsV1;
-        break;
-#endif
-    }
-    return minSSLVersionProtocol;
-}
-bool Settings::isMinSSlVersionGreaterThan(QSsl::SslProtocol otherVersion) const {
-    QSsl::SslProtocol currentVersion = this->getMinSSLVersion();
-
-    bool result = false;
-    switch (otherVersion) {
-    case QSsl::SslV2:
-        result = currentVersion == QSsl::SslV3 ||
-#if (QT_VERSION >= QT_VERSION_CHECK(5, 0, 0))
-                currentVersion == QSsl::TlsV1_0 ||
-                currentVersion == QSsl::TlsV1_1 ||
-                currentVersion == QSsl::TlsV1_2
-#else
-                currentVersion == QSsl::TlsV1
-#endif
-                ;
-        break;
-    case QSsl::SslV3:
-#if (QT_VERSION >= QT_VERSION_CHECK(5, 0, 0))
-    case QSsl::TlsV1SslV3:
-    case QSsl::SecureProtocols:
-        result = currentVersion == QSsl::TlsV1_0 ||
-                currentVersion == QSsl::TlsV1_1 ||
-                currentVersion == QSsl::TlsV1_2
-#else
-        result = currentVersion == QSsl::TlsV1
-#endif
-                ;
-        break;
-#if (QT_VERSION >= QT_VERSION_CHECK(5, 0, 0))
-    case QSsl::TlsV1_0:
-        result = currentVersion == QSsl::TlsV1_1 ||
-                currentVersion == QSsl::TlsV1_2
-                ;
-        break;
-    case QSsl::TlsV1_1:
-        result = currentVersion == QSsl::TlsV1_2
-                ;
-        break;
-    case QSsl::TlsV1_2:
-#else
-    case QSsl::TlsV1:
-#endif
-    case QSsl::UnknownProtocol:
-        result = false;
-        break;
-    case QSsl::AnyProtocol:
-        result = currentVersion != QSsl::AnyProtocol;
-        break;
-    }
-
-    return result;
-}
-
 // Startup
 void Settings::setAutologin(bool autologin) {
     if (_autologin != autologin) {
@@ -384,8 +285,10 @@ Settings::Settings(QObject *parent) :
     _password = m_settings->value("password", "").toString();
     _httpauthuser = m_settings->value("httpauthusername", "").toString();
     _httpauthpasswd = m_settings->value("httpauthpassword", "").toString();
-    _ignoreSSLErrors = m_settings->value("ignoreSSLErrors", false).toBool();
-    _minSSLVersion = m_settings->value("minSSLVersion", 0).toInt();
+    // Remove obsolete insecure TLS preferences from upgraded installations.
+    m_settings->remove("ignoreSSLErrors");
+    m_settings->remove("minSSLVersion");
+    m_settings->sync();
 
     // Startup
     _autologin = m_settings->value("autologin", false).toBool();

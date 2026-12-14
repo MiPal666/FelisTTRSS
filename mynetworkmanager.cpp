@@ -21,6 +21,7 @@
 
 #include <QtNetwork/QNetworkDiskCache>
 #include <QtNetwork/QSslConfiguration>
+#include <QtNetwork/QSslSocket>
 #include <QtCore/QDebug>
 
 #if (QT_VERSION >= QT_VERSION_CHECK(5, 0, 0))
@@ -30,7 +31,6 @@
 #endif
 
 #include "mynetworkmanager.hh"
-#include "settings.hh"
 
 QScopedPointer<MyNetworkManager> MyNetworkManager::m_instance(0);
 
@@ -68,22 +68,15 @@ QNetworkReply *MyNetworkAccessManager::createRequest( QNetworkAccessManager::Ope
     this->started();
     QNetworkRequest request(req);
     request.setAttribute(QNetworkRequest::CacheLoadControlAttribute, QNetworkRequest::PreferCache);
+    // Configure the request before Qt creates the network reply.
+    if (request.url().scheme().compare(QStringLiteral("https"), Qt::CaseInsensitive) == 0) {
+        QSslConfiguration sslConfig = request.sslConfiguration();
+        sslConfig.setProtocol(QSsl::TlsV1_2OrLater);
+        sslConfig.setPeerVerifyMode(QSslSocket::VerifyPeer);
+        request.setSslConfiguration(sslConfig);
+    }
+
     QNetworkReply *reply = QNetworkAccessManager::createRequest(op, request, outgoingData);
-
-    QSslConfiguration sslConfig = request.sslConfiguration();
-    QSsl::SslProtocol protocol = sslConfig.protocol();
-
-    Settings* settings = Settings::instance();
-    if (settings->isMinSSlVersionGreaterThan(protocol)) {
-        sslConfig.setProtocol(settings->getMinSSLVersion());
-        //qDebug() << "ssl protocol is now " << sslConfig.protocol();
-    }
-    request.setSslConfiguration(sslConfig);
-
-    if (settings->ignoreSSLErrors()) {
-        reply->ignoreSslErrors();
-    }
-
     connect(reply, SIGNAL(error(QNetworkReply::NetworkError)), this, SLOT(onError(QNetworkReply::NetworkError)));
     return reply;
 }
@@ -106,12 +99,9 @@ void MyNetworkManager::onSslErrors(QNetworkReply *reply, const QList<QSslError> 
         emit this->gotSSLErrorChanged();
     }
 
-    if (Settings::instance()->ignoreSSLErrors()) {
-        qDebug("onSslErrors");
-        reply->ignoreSslErrors(errors);
-    }
-    else
-        qDebug("not ignoring onSslErrors, since this is not specified in settings");
+    Q_UNUSED(reply);
+    Q_UNUSED(errors);
+    // Never override certificate validation. Qt rejects invalid TLS connections.
 }
 
 void MyNetworkManager::onStarted() {
