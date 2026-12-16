@@ -33,6 +33,12 @@ Release version: **1.0.1** (RPM **1.0.1-1**, aarch64).
 
 FelisTTRSS is developed and tested on Sailfish OS 5.x / aarch64.
 
+## Install via Harpoon
+
+Open [Harpoon](https://github.com/JuhaniLehtimaeki/Harpoon), choose **Scan QR code** and scan the code below to add the application and receive future updates from GitHub Releases. Alternatively, add the [repository URL](https://github.com/MiPal666/FelisTTRSS) manually.
+
+<img src="docs/harpoon-qr.svg" alt="Harpoon QR code for FelisTTRSS" width="222">
+
 ## Building
 
 See [BUILDING.md](BUILDING.md).
