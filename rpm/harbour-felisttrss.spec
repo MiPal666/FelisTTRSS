@@ -13,8 +13,8 @@ Name:       harbour-felisttrss
 %{!?qtc_make:%define qtc_make make}
 %{?qtc_builddir:%define _builddir %qtc_builddir}
 Summary:    FelisTTRSS
-Version:    1.0.2
-Release:    0.5
+Version:    1.0.3
+Release:    1
 Group:      Applications/Internet
 License:    GPL-2.0-or-later AND Apache-2.0
 URL:        https://github.com/MiPal666/FelisTTRSS
