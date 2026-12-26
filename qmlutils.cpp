@@ -125,6 +125,15 @@ void QMLUtils::apiPost(const QString &address, const QString &json,
         return;
     }
 
+    // Requests received while an idle manager is being destroyed are not
+    // sent yet. Each is dispatched once, after retirement has completed.
+    if (m_apiRetiring) {
+        m_apiDeferred.append([this, address, json, user, password, callback]() {
+            apiPost(address, json, user, password, callback);
+        });
+        return;
+    }
+
     const QStringList snapshot = apiNetworkSnapshot();
     const bool topologyChanged = !snapshot.isEmpty() && !m_apiNetworkSnapshot.isEmpty()
                                  && snapshot != m_apiNetworkSnapshot;
@@ -132,19 +141,46 @@ void QMLUtils::apiPost(const QString &address, const QString &json,
         m_apiNetworkSnapshot = snapshot;
     if (!m_apiManager || topologyChanged || m_apiResetPending) {
         QNetworkAccessManager *old = m_apiManager;
-        const int reason = !old ? 0 : (topologyChanged ? 1 : 2);
+        const int reason = !old ? m_apiRetireReason : (topologyChanged ? 1 : 2);
+        if (old && m_apiActive.value(old) == 0) {
+            // In 0.3 the replacement posted its first request while the
+            // previous manager still existed. Qt 5.6 may share network
+            // sessions. Retire the idle manager before creating its successor.
+            // Never delete a manager synchronously from its reply callback.
+            m_apiManager = nullptr;
+            m_apiActive.remove(old);
+            m_apiRetiring = true;
+            m_apiRetireReason = reason;
+            m_apiResetPending = false;
+            m_apiDeferred.append([this, address, json, user, password, callback]() {
+                apiPost(address, json, user, password, callback);
+            });
+            const int retiredGeneration = m_apiManagerGeneration;
+            FelisTrace::event("api-manager-retire-begin", retiredGeneration, reason);
+            connect(old, &QObject::destroyed, this, [this, retiredGeneration, reason]() {
+                // A queued connection runs after the old manager's destructor
+                // has returned to the event loop, not inside QObject teardown.
+                FelisTrace::event("api-manager-retire-end", retiredGeneration, reason);
+                m_apiRetiring = false;
+                const auto pending = m_apiDeferred;
+                m_apiDeferred.clear();
+                for (const auto &dispatch : pending)
+                    dispatch();
+            }, Qt::QueuedConnection);
+            old->deleteLater();
+            return;
+        }
+
         m_apiManager = MyNetworkManager::instance()->createApiManager(this);
+        m_apiRetireReason = 0;
         m_apiActive.insert(m_apiManager, 0);
         ++m_apiManagerGeneration;
         m_apiResetPending = false;
         FelisTrace::event("api-manager-generation", m_apiManagerGeneration, reason,
                           old ? m_apiActive.value(old) : 0);
-        // Keep old generations alive until their last reply completes.
-        // Never replay or abort an existing request because a new route appears.
-        if (old && m_apiActive.value(old) == 0) {
-            m_apiActive.remove(old);
-            old->deleteLater();
-        }
+        // A busy older generation must remain alive until its last reply
+        // completes. Never replay or abort an existing request on route change.
+        // The idle path above is the controlled ordering experiment.
     }
     QNetworkAccessManager *manager = m_apiManager;
     const int generation = m_apiManagerGeneration;
