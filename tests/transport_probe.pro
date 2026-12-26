@@ -1,4 +1,4 @@
-QT += core network qml
+QT += core network qml concurrent
 QT -= gui
 CONFIG += console c++11
 CONFIG -= app_bundle
