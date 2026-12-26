@@ -35,6 +35,8 @@
 #include <QtCore/QTimer>
 #include <QtNetwork/QNetworkRequest>
 #include <QtNetwork/QNetworkReply>
+#include <QtNetwork/QNetworkInterface>
+#include <QtNetwork/QHostAddress>
 
 #if defined(SHAREUI)
 #include <MDataUri>
@@ -73,6 +75,42 @@ QString QMLUtils::apiUrl(const QString &server) const {
     return url.toString(QUrl::FullyEncoded);
 }
 
+namespace {
+// Compare addresses of active non-loopback interfaces in memory only.
+// This is a coarse topology hint, NOT a default-route or Wi-Fi AP detector.
+// Empty snapshots cannot establish a change (e.g. restricted enumeration).
+QStringList apiNetworkSnapshot() {
+    QStringList snapshot;
+    for (const QNetworkInterface &iface : QNetworkInterface::allInterfaces()) {
+        const auto flags = iface.flags();
+        if (!(flags & QNetworkInterface::IsUp) ||
+            !(flags & QNetworkInterface::IsRunning) ||
+            (flags & QNetworkInterface::IsLoopBack))
+            continue;
+        for (const QNetworkAddressEntry &entry : iface.addressEntries()) {
+            const QHostAddress address = entry.ip();
+            if (address.isNull() ||
+                address.isInSubnet(QHostAddress(QStringLiteral("fe80::")), 10) ||
+                address.isInSubnet(QHostAddress(QStringLiteral("169.254.0.0")), 16))
+                continue;
+            snapshot.append(iface.name() + QLatin1Char('=') + address.toString());
+        }
+    }
+    snapshot.removeDuplicates();
+    snapshot.sort();
+    return snapshot;
+}
+
+bool apiConnectionFailure(QNetworkReply::NetworkError error, bool timedOut) {
+    return timedOut || error == QNetworkReply::ConnectionRefusedError ||
+        error == QNetworkReply::RemoteHostClosedError ||
+        error == QNetworkReply::HostNotFoundError ||
+        error == QNetworkReply::TimeoutError ||
+        error == QNetworkReply::TemporaryNetworkFailureError ||
+        error == QNetworkReply::NetworkSessionFailedError;
+}
+}
+
 void QMLUtils::apiPost(const QString &address, const QString &json,
                        const QString &user, const QString &password,
                        QJSValue callback) {
@@ -87,8 +125,30 @@ void QMLUtils::apiPost(const QString &address, const QString &json,
         return;
     }
 
-    if (!m_apiManager)
+    const QStringList snapshot = apiNetworkSnapshot();
+    const bool topologyChanged = !snapshot.isEmpty() && !m_apiNetworkSnapshot.isEmpty()
+                                 && snapshot != m_apiNetworkSnapshot;
+    if (!snapshot.isEmpty())
+        m_apiNetworkSnapshot = snapshot;
+    if (!m_apiManager || topologyChanged || m_apiResetPending) {
+        QNetworkAccessManager *old = m_apiManager;
+        const int reason = !old ? 0 : (topologyChanged ? 1 : 2);
         m_apiManager = MyNetworkManager::instance()->createApiManager(this);
+        m_apiActive.insert(m_apiManager, 0);
+        ++m_apiManagerGeneration;
+        m_apiResetPending = false;
+        FelisTrace::event("api-manager-generation", m_apiManagerGeneration, reason,
+                          old ? m_apiActive.value(old) : 0);
+        // Keep old generations alive until their last reply completes.
+        // Never replay or abort an existing request because a new route appears.
+        if (old && m_apiActive.value(old) == 0) {
+            m_apiActive.remove(old);
+            old->deleteLater();
+        }
+    }
+    QNetworkAccessManager *manager = m_apiManager;
+    const int generation = m_apiManagerGeneration;
+    const int requestId = ++m_apiRequestId;
 
     QNetworkRequest request{QUrl(address)};
     request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json; charset=utf-8"));
@@ -105,28 +165,45 @@ void QMLUtils::apiPost(const QString &address, const QString &json,
     if (!user.isEmpty())
         request.setRawHeader("Authorization", "Basic " + (user + QLatin1Char(':') + password).toUtf8().toBase64());
 
-    FelisTrace::event("api-start");
-    QNetworkReply *reply = m_apiManager->post(request, json.toUtf8());
-    QTimer::singleShot(30000, reply, [reply]() {
+    FelisTrace::event("api-start", requestId, generation, snapshot.size());
+    ++m_apiActive[manager];
+    QNetworkReply *reply = manager->post(request, json.toUtf8());
+    QTimer::singleShot(30000, reply, [reply, requestId, generation]() {
         if (reply->isRunning()) {
-            FelisTrace::event("api-timeout");
+            reply->setProperty("felisApiTimedOut", true);
+            FelisTrace::event("api-timeout", requestId, generation);
             reply->abort();
         }
     });
-    connect(reply, &QNetworkReply::finished, this, [reply, callback]() mutable {
+    connect(reply, &QNetworkReply::finished, this, [this, manager, reply, callback, requestId]() mutable {
         const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-        FelisTrace::event("api-finished", status, int(reply->error()));
+        const bool timedOut = reply->property("felisApiTimedOut").toBool() ||
+                              reply->error() == QNetworkReply::TimeoutError;
+        FelisTrace::event("api-finished", status, int(reply->error()), requestId);
+        if (manager == m_apiManager && apiConnectionFailure(reply->error(), timedOut))
+            m_apiResetPending = true;
         const QString contentType = reply->header(QNetworkRequest::ContentTypeHeader).toString();
         QString body;
         QString error;
         if (status >= 300 && status < 400)
             error = QStringLiteral("API_REDIRECT_BLOCKED");
+        else if (timedOut)
+            error = QStringLiteral("API_TIMEOUT");
         else if (reply->error() != QNetworkReply::NoError)
             error = QStringLiteral("API_NETWORK_ERROR");
         else
             body = QString::fromUtf8(reply->readAll());
 
         reply->deleteLater();
+        const int remaining = --m_apiActive[manager];
+        if (manager != m_apiManager && remaining == 0) {
+            m_apiActive.remove(manager);
+            manager->deleteLater();
+        }
+        // Only fixed codes leave this layer; no URL or server data in banners.
+        if (error == QStringLiteral("API_TIMEOUT") ||
+            error == QStringLiteral("API_NETWORK_ERROR"))
+            emit apiTransportFailed(error);
         callback.call(QJSValueList() << QJSValue(status) << QJSValue(contentType)
                       << QJSValue(body) << QJSValue(error));
     });

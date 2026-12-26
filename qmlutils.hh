@@ -25,6 +25,8 @@
 #include <QtCore/QObject>
 #include <QtCore/QVariant>
 #include <QtCore/QScopedPointer>
+#include <QtCore/QHash>
+#include <QtCore/QStringList>
 #include <QtQml/QJSValue>
 
 class QNetworkAccessManager;
@@ -47,9 +49,17 @@ public:
     // Share a link using Harmattan Share UI
     Q_INVOKABLE void share(const QString &link, const QString &title = QString());
 
+signals:
+    void apiTransportFailed(const QString &code);
+
 private:
     static QScopedPointer<QMLUtils> m_instance;
     QNetworkAccessManager *m_apiManager;
+    QHash<QNetworkAccessManager *, int> m_apiActive;
+    QStringList m_apiNetworkSnapshot;
+    bool m_apiResetPending = false;
+    int m_apiManagerGeneration = 0;
+    int m_apiRequestId = 0;
     bool m_browserRecoveryPerformed = false;
     bool m_startupGuardArmed = false;
 
