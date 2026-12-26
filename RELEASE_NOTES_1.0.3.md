@@ -16,4 +16,4 @@ If the network is disabled while the application is open, closing it may take se
 
 ## Validation
 
-The 1.0.3-1 candidate passed functional Wi-Fi/mobile transitions, offline recovery, normal and pending-request shutdown, and reopening after shutdown on Jolla Phone 2026. See LIFECYCLE-TEST.md for the test history and known limitation. Automated regression verification is tracked separately before publication.
+The 1.0.3-1 candidate passed functional Wi-Fi/mobile transitions, offline recovery, normal and pending-request shutdown, and reopening after shutdown on Jolla Phone 2026. See LIFECYCLE-TEST.md for the test history and known limitation. The final clean-build RPM passed installation and smoke tests, including a clean process exit. JavaScript API regression passed 7/7. Standalone TLS and Secrets regression suites were not rerun for this release. See LIFECYCLE-TEST.md for the final package checksum.
