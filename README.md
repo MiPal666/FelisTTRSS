@@ -7,7 +7,7 @@ It is a Sailfish-focused derivative of the original **TTRss** application by
 Hauke Schade (`cnlpete`). The original project is available at
 https://github.com/cnlpete/ttrss.
 
-Release version: **1.0.1** (RPM **1.0.1-1**, aarch64).
+Release version: **1.0.3** (RPM **1.0.3-1**, aarch64).
 
 ## Highlights
 
@@ -54,15 +54,19 @@ cookies, site data and cache; HTTP disk cache has a 32 MiB target.
 
 See [PRIVACY.md](PRIVACY.md) for details.
 
-## Known issue
+## Known limitation
 
-On rare occasions FelisTTRSS may fail to reopen from the Sailfish launcher,
-with application or sandbox processes still present. Restarting Lipstick has
-restored normal operation on the maintainer's device; rebooting the phone is
-another recovery option. The cause has not been established, and the issue
-predates 1.0.1. Do not remove the profile lock or disable Sailjail as a workaround.
-For diagnostic captures see [BUILDING.md](BUILDING.md). Restarting the graphical
-session can close other running applications; save your work first.
+Version 1.0.3 fixes the intermittent retained process after closing the main
+window and refreshes the Qt DNS cache when a network change is detected.
+
+If connectivity is disabled while FelisTTRSS is running, closing it can take
+several seconds while a pending system DNS lookup finishes. Immediately
+reopening it during that interval may fail to start a new instance. Wait for
+the previous instance to finish (about 10 seconds in the observed tests; allow
+30 seconds if needed), then open the app again. No persistent leftover process
+was observed in this scenario. An offline launch may show the login page
+until connectivity is restored. No offline reading support is added by this
+release. Do not remove the profile lock or disable Sailjail.
 
 ## Project
 
