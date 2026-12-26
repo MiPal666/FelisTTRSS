@@ -42,6 +42,23 @@ class WindowTrace : public QObject {
 public:
     explicit WindowTrace(QObject *parent = nullptr) : QObject(parent) {}
     QWindow *mainWindow = nullptr;
+    bool mainCloseSeen = false;
+    bool mainCloseSurfaceDestroyed = false;
+    bool explicitQuitRequested = false;
+
+    void onLastWindowClosed() {
+        // A minimized/hidden window is not a request to exit. Require an
+        // actual main-window close followed by destruction of its surface.
+        if (explicitQuitRequested || !mainWindow || mainWindow->isVisible()
+                || !mainCloseSeen || !mainCloseSurfaceDestroyed)
+            return;
+        explicitQuitRequested = true;
+        FelisTrace::event("explicit-quit-after-main-close");
+        // Qt 5.6 posts an automatic Quit event which QWindow::setVisible(true)
+        // may remove if Silica re-shows its cover during shutdown.
+        // Explicit quit exits the loop without relying on that posted event.
+        QCoreApplication::quit();
+    }
 protected:
     bool eventFilter(QObject *object, QEvent *event) override {
         QWindow *window = qobject_cast<QWindow *>(object);
@@ -50,22 +67,32 @@ protected:
         const int role = window == mainWindow ? 1 : 0;
         switch (event->type()) {
         case QEvent::Show:
+            if (role == 1) {
+                mainCloseSeen = false;
+                mainCloseSurfaceDestroyed = false;
+            }
             FelisTrace::event("window-show", role, int(window->visibility()), int(window->isExposed()));
             break;
         case QEvent::Hide:
             FelisTrace::event("window-hide", role, int(window->visibility()), int(window->isExposed()));
             break;
         case QEvent::Close:
+            if (role == 1)
+                mainCloseSeen = true;
             FelisTrace::event("window-close-event", role, int(window->visibility()), int(window->isExposed()));
             break;
         case QEvent::PlatformSurface:
+            if (role == 1 && mainCloseSeen && !window->isVisible()
+                    && static_cast<QPlatformSurfaceEvent *>(event)->surfaceEventType()
+                       == QPlatformSurfaceEvent::SurfaceAboutToBeDestroyed)
+                mainCloseSurfaceDestroyed = true;
             FelisTrace::event("window-surface", role,
                 int(static_cast<QPlatformSurfaceEvent *>(event)->surfaceEventType()));
             break;
         default:
             break;
         }
-        return false; // diagnostic observer only
+        return false; // never consume or alter the window event
     }
 };
 }
@@ -120,7 +147,10 @@ Q_DECL_EXPORT int main(int argc, char *argv[])
     QObject::connect(app.data(), &QCoreApplication::aboutToQuit,
                      app.data(), []() { FelisTrace::event("about-to-quit"); });
     QObject::connect(app.data(), &QGuiApplication::lastWindowClosed,
-                     app.data(), []() { FelisTrace::event("last-window-closed"); });
+                     &trace, [&trace]() {
+        FelisTrace::event("last-window-closed");
+        trace.onLastWindowClosed();
+    });
     QObject::connect(app.data(), &QCoreApplication::aboutToQuit,
                      QMLUtils::instance(), &QMLUtils::markStartupSuccessful);
 
