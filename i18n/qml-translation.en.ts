@@ -1355,6 +1355,8 @@
     </message>
 </context>
 <context><name>ShowAllSwitch</name><message><location filename="../qml/ttrss/sailfish/items/ShowAllSwitch.qml"/><source>View</source><translation>View</translation></message><message><location filename="../qml/ttrss/sailfish/items/ShowAllSwitch.qml"/><source>Unread articles</source><translation>Unread articles</translation></message><message><location filename="../qml/ttrss/sailfish/items/ShowAllSwitch.qml"/><source>All articles</source><translation>All articles</translation></message></context><context><name>harbour-felisttrss</name>
+    <message><source>Server did not respond in time. Try again.</source><translation>Server did not respond in time. Try again.</translation></message>
+    <message><source>Network or TLS error. Check your connection.</source><translation>Network or TLS error. Check your connection.</translation></message>
     <message><source>Browser profile recovered. Website sign-in may be required.</source><translation>Browser profile recovered. Website sign-in may be required.</translation></message>
 </context>
 </TS>

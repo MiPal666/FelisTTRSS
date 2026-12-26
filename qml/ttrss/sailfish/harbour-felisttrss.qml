@@ -42,6 +42,19 @@ ApplicationWindow {
         }
     }
 
+    function apiTransportMessage(code) {
+        if (code === "API_TIMEOUT")
+            return qsTr("Server did not respond in time. Try again.")
+        if (code === "API_NETWORK_ERROR")
+            return qsTr("Network or TLS error. Check your connection.")
+        return code
+    }
+
+    Connections {
+        target: QMLUtils
+        onApiTransportFailed: notification.show(rootWindow.apiTransportMessage(code))
+    }
+
     function getTTRSS() {
         return TTRss;
     }

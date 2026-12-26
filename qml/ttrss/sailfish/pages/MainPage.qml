@@ -172,8 +172,8 @@ Page {
             else if (errorMessage === "API_REDIRECT_BLOCKED") {
                 errorMessage = qsTr("API redirect blocked. Enter the final HTTPS server address.")
             }
-            else if (errorMessage === "API_NETWORK_ERROR") {
-                errorMessage = qsTr("Network or TLS error.")
+            else if (errorMessage === "API_NETWORK_ERROR" || errorMessage === "API_TIMEOUT") {
+                errorMessage = rootWindow.apiTransportMessage(errorMessage)
             }
             // Let the user know
             notification.show(errorMessage)

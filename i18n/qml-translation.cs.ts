@@ -1445,6 +1445,8 @@
         </message>
     </context>
 <context><name>harbour-felisttrss</name>
+    <message><source>Server did not respond in time. Try again.</source><translation>Server neodpověděl včas. Zkus to znovu.</translation></message>
+    <message><source>Network or TLS error. Check your connection.</source><translation>Chyba sítě nebo TLS. Zkontroluj připojení.</translation></message>
     <message><source>Browser profile recovered. Website sign-in may be required.</source><translation>Profil prohlížeče byl obnoven. Může být nutné znovu se přihlásit na webové stránky.</translation></message>
 </context>
 </TS>
