@@ -61,6 +61,7 @@ private:
     QHash<QNetworkAccessManager *, int> m_apiActive;
     QStringList m_apiNetworkSnapshot;
     bool m_apiResetPending = false;
+    bool m_apiShuttingDown = false;
     struct PendingApiPost {
         QString address, json, user, password;
         QJSValue callback;

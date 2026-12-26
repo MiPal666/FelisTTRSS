@@ -50,6 +50,8 @@ QMLUtils::QMLUtils(QObject *parent) : QObject(parent), m_apiManager(nullptr) {
     // The blocking system resolver runs in a worker. Finish it before Qt's
     // process-wide DNS cache is destroyed, without dispatching pending POSTs.
     connect(QCoreApplication::instance(), &QCoreApplication::aboutToQuit, this, [this]() {
+        m_apiShuttingDown = true;
+        m_apiDnsPending.clear();
         if (m_apiDnsWatcher && !m_apiDnsWatcher->isFinished()) {
             FelisTrace::event("api-dns-shutdown-wait");
             m_apiDnsWatcher->waitForFinished();
@@ -123,7 +125,7 @@ bool apiConnectionFailure(QNetworkReply::NetworkError error, bool timedOut) {
 void QMLUtils::apiPost(const QString &address, const QString &json,
                        const QString &user, const QString &password,
                        QJSValue callback) {
-    if (!callback.isCallable())
+    if (m_apiShuttingDown || !callback.isCallable())
         return;
     if (address.isEmpty() || apiUrl(address) != address ||
             user.contains(QLatin1Char(':'))) {
@@ -175,6 +177,8 @@ void QMLUtils::finishDnsRefresh(const QString &host, const QStringList &snapshot
     const QHostInfo result = watcher->result();
     m_apiDnsWatcher = nullptr;
     watcher->deleteLater();
+    if (m_apiShuttingDown)
+        return;
     const bool stable = apiNetworkSnapshot() == snapshot;
     const bool ok = result.error() == QHostInfo::NoError && !result.addresses().isEmpty() && stable;
     FelisTrace::event("api-dns-finished", int(result.error()), result.addresses().size(), int(stable));
@@ -205,6 +209,8 @@ void QMLUtils::finishDnsRefresh(const QString &host, const QStringList &snapshot
 void QMLUtils::postApiRequest(const QString &address, const QString &json,
                               const QString &user, const QString &password,
                               QJSValue callback, const QStringList &snapshot) {
+    if (m_apiShuttingDown)
+        return;
     const bool topologyChanged = !snapshot.isEmpty() && !m_apiNetworkSnapshot.isEmpty()
                                  && snapshot != m_apiNetworkSnapshot;
     if (!snapshot.isEmpty())
@@ -280,6 +286,8 @@ void QMLUtils::postApiRequest(const QString &address, const QString &json,
             m_apiActive.remove(manager);
             manager->deleteLater();
         }
+        if (m_apiShuttingDown)
+            return;
         // Only fixed codes leave this layer; no URL or server data in banners.
         if (error == QStringLiteral("API_TIMEOUT") ||
             error == QStringLiteral("API_NETWORK_ERROR"))

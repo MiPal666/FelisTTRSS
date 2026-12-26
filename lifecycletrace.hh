@@ -1,4 +1,4 @@
-// FelisTTRSS experimental lifecycle trace; GPL-2.0-or-later.
+// FelisTTRSS opt-in lifecycle trace; GPL-2.0-or-later.
 // Fixed event names and integer fields only; never pass user or network text.
 #ifndef FELIS_LIFECYCLE_TRACE_HH
 #define FELIS_LIFECYCLE_TRACE_HH
@@ -22,6 +22,9 @@ inline void event(const char *name, int a = -1, int b = -1, int c = -1)
     const QFileInfo dir(root);
     if (root.isEmpty() || !dir.isDir() || dir.isSymLink()
             || dir.canonicalFilePath() != QDir::cleanPath(root))
+        return;
+    const QFileInfo enabled(root + QStringLiteral("/lifecycle-trace.enabled"));
+    if (!enabled.isFile() || enabled.isSymLink() || enabled.ownerId() != ::geteuid())
         return;
     static const QByteArray run = QUuid::createUuid().toString().toLatin1();
     const QByteArray line = QDateTime::currentDateTimeUtc()
