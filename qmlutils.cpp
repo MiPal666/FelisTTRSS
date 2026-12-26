@@ -37,6 +37,7 @@
 #include <QtNetwork/QNetworkReply>
 #include <QtNetwork/QNetworkInterface>
 #include <QtNetwork/QHostAddress>
+#include <QtConcurrent/QtConcurrentRun>
 
 #if defined(SHAREUI)
 #include <MDataUri>
@@ -46,6 +47,14 @@
 QScopedPointer<QMLUtils> QMLUtils::m_instance(0);
 
 QMLUtils::QMLUtils(QObject *parent) : QObject(parent), m_apiManager(nullptr) {
+    // The blocking system resolver runs in a worker. Finish it before Qt's
+    // process-wide DNS cache is destroyed, without dispatching pending POSTs.
+    connect(QCoreApplication::instance(), &QCoreApplication::aboutToQuit, this, [this]() {
+        if (m_apiDnsWatcher && !m_apiDnsWatcher->isFinished()) {
+            FelisTrace::event("api-dns-shutdown-wait");
+            m_apiDnsWatcher->waitForFinished();
+        }
+    });
 }
 
 QMLUtils *QMLUtils::instance() {
@@ -125,62 +134,97 @@ void QMLUtils::apiPost(const QString &address, const QString &json,
         return;
     }
 
-    // Requests received while an idle manager is being destroyed are not
-    // sent yet. Each is dispatched once, after retirement has completed.
-    if (m_apiRetiring) {
-        m_apiDeferred.append([this, address, json, user, password, callback]() {
-            apiPost(address, json, user, password, callback);
-        });
+    const QStringList snapshot = apiNetworkSnapshot();
+    const QString host = QUrl(address).host();
+    const bool topologyChanged = !snapshot.isEmpty() && !m_apiNetworkSnapshot.isEmpty()
+                                 && snapshot != m_apiNetworkSnapshot;
+    const bool hostChanged = !m_apiLastHost.isEmpty() && host != m_apiLastHost;
+    QHostAddress literal;
+    if (m_apiDnsWatcher) {
+        // Only one blocking resolver job at a time; each POST is still unsent.
+        m_apiDnsPending.append(PendingApiPost{address, json, user, password, callback});
         return;
     }
+    if (!literal.setAddress(host) && (topologyChanged || m_apiResetPending || hostChanged)) {
+        m_apiDnsPending.append(PendingApiPost{address, json, user, password, callback});
+        m_apiDnsWatcher = new QFutureWatcher<QHostInfo>(this);
+        connect(m_apiDnsWatcher, &QFutureWatcher<QHostInfo>::finished, this,
+                [this, host, snapshot]() { finishDnsRefresh(host, snapshot); });
+        FelisTrace::event("api-dns-start", topologyChanged ? 1 : (m_apiResetPending ? 2 : 3),
+                          snapshot.size());
+        // Sailfish Qt 5.6 fromName() queries the system resolver directly and
+        // puts successful results into the same global cache used by HTTP.
+        // Capture only the hostname, never credentials or JS values in the worker.
+        m_apiDnsWatcher->setFuture(QtConcurrent::run([host]() {
+            return QHostInfo::fromName(host);
+        }));
+        return;
+    }
+    postApiRequest(address, json, user, password, callback, snapshot);
+}
 
-    const QStringList snapshot = apiNetworkSnapshot();
+void QMLUtils::failApiDns(QJSValue callback) {
+    const QString error = QStringLiteral("API_NETWORK_ERROR");
+    emit apiTransportFailed(error);
+    callback.call(QJSValueList() << QJSValue(0) << QJSValue(QString())
+                  << QJSValue(QString()) << QJSValue(error));
+}
+
+void QMLUtils::finishDnsRefresh(const QString &host, const QStringList &snapshot) {
+    QFutureWatcher<QHostInfo> *watcher = m_apiDnsWatcher;
+    const QHostInfo result = watcher->result();
+    m_apiDnsWatcher = nullptr;
+    watcher->deleteLater();
+    const bool stable = apiNetworkSnapshot() == snapshot;
+    const bool ok = result.error() == QHostInfo::NoError && !result.addresses().isEmpty() && stable;
+    FelisTrace::event("api-dns-finished", int(result.error()), result.addresses().size(), int(stable));
+    const auto pending = m_apiDnsPending;
+    m_apiDnsPending.clear();
+    if (!ok) {
+        // A failed fromName() does NOT overwrite a stale cache entry.
+        // Do not send any queued request until a later refresh succeeds.
+        m_apiResetPending = true;
+        for (const auto &request : pending)
+            failApiDns(request.callback);
+        return;
+    }
+    for (const auto &request : pending) {
+        if (m_apiDnsWatcher) {
+            // A callback or a different host already initiated another lookup.
+            m_apiDnsPending.append(request);
+        } else if (QUrl(request.address).host() == host && apiNetworkSnapshot() == snapshot) {
+            postApiRequest(request.address, request.json, request.user, request.password,
+                           request.callback, snapshot);
+        } else {
+            // A different host or another topology change needs its own check.
+            apiPost(request.address, request.json, request.user, request.password, request.callback);
+        }
+    }
+}
+
+void QMLUtils::postApiRequest(const QString &address, const QString &json,
+                              const QString &user, const QString &password,
+                              QJSValue callback, const QStringList &snapshot) {
     const bool topologyChanged = !snapshot.isEmpty() && !m_apiNetworkSnapshot.isEmpty()
                                  && snapshot != m_apiNetworkSnapshot;
     if (!snapshot.isEmpty())
         m_apiNetworkSnapshot = snapshot;
+    m_apiLastHost = QUrl(address).host();
     if (!m_apiManager || topologyChanged || m_apiResetPending) {
         QNetworkAccessManager *old = m_apiManager;
-        const int reason = !old ? m_apiRetireReason : (topologyChanged ? 1 : 2);
-        if (old && m_apiActive.value(old) == 0) {
-            // In 0.3 the replacement posted its first request while the
-            // previous manager still existed. Qt 5.6 may share network
-            // sessions. Retire the idle manager before creating its successor.
-            // Never delete a manager synchronously from its reply callback.
-            m_apiManager = nullptr;
-            m_apiActive.remove(old);
-            m_apiRetiring = true;
-            m_apiRetireReason = reason;
-            m_apiResetPending = false;
-            m_apiDeferred.append([this, address, json, user, password, callback]() {
-                apiPost(address, json, user, password, callback);
-            });
-            const int retiredGeneration = m_apiManagerGeneration;
-            FelisTrace::event("api-manager-retire-begin", retiredGeneration, reason);
-            connect(old, &QObject::destroyed, this, [this, retiredGeneration, reason]() {
-                // A queued connection runs after the old manager's destructor
-                // has returned to the event loop, not inside QObject teardown.
-                FelisTrace::event("api-manager-retire-end", retiredGeneration, reason);
-                m_apiRetiring = false;
-                const auto pending = m_apiDeferred;
-                m_apiDeferred.clear();
-                for (const auto &dispatch : pending)
-                    dispatch();
-            }, Qt::QueuedConnection);
-            old->deleteLater();
-            return;
-        }
-
+        const int reason = !old ? 0 : (topologyChanged ? 1 : 2);
         m_apiManager = MyNetworkManager::instance()->createApiManager(this);
-        m_apiRetireReason = 0;
         m_apiActive.insert(m_apiManager, 0);
         ++m_apiManagerGeneration;
         m_apiResetPending = false;
         FelisTrace::event("api-manager-generation", m_apiManagerGeneration, reason,
                           old ? m_apiActive.value(old) : 0);
-        // A busy older generation must remain alive until its last reply
-        // completes. Never replay or abort an existing request on route change.
-        // The idle path above is the controlled ordering experiment.
+        // Keep old generations alive until their last reply completes.
+        // Never replay or abort an existing request because a new route appears.
+        if (old && m_apiActive.value(old) == 0) {
+            m_apiActive.remove(old);
+            old->deleteLater();
+        }
     }
     QNetworkAccessManager *manager = m_apiManager;
     const int generation = m_apiManagerGeneration;

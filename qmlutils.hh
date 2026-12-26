@@ -28,7 +28,8 @@
 #include <QtCore/QHash>
 #include <QtCore/QStringList>
 #include <QtCore/QList>
-#include <functional>
+#include <QtCore/QFutureWatcher>
+#include <QtNetwork/QHostInfo>
 #include <QtQml/QJSValue>
 
 class QNetworkAccessManager;
@@ -60,9 +61,18 @@ private:
     QHash<QNetworkAccessManager *, int> m_apiActive;
     QStringList m_apiNetworkSnapshot;
     bool m_apiResetPending = false;
-    bool m_apiRetiring = false;
-    int m_apiRetireReason = 0;
-    QList<std::function<void()>> m_apiDeferred;
+    struct PendingApiPost {
+        QString address, json, user, password;
+        QJSValue callback;
+    };
+    QList<PendingApiPost> m_apiDnsPending;
+    QFutureWatcher<QHostInfo> *m_apiDnsWatcher = nullptr;
+    QString m_apiLastHost;
+    void postApiRequest(const QString &address, const QString &json,
+                        const QString &user, const QString &password,
+                        QJSValue callback, const QStringList &snapshot);
+    void finishDnsRefresh(const QString &host, const QStringList &snapshot);
+    void failApiDns(QJSValue callback);
     int m_apiManagerGeneration = 0;
     int m_apiRequestId = 0;
     bool m_browserRecoveryPerformed = false;
