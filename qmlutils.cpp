@@ -21,6 +21,7 @@
 
 #include "qmlutils.hh"
 #include "mynetworkmanager.hh"
+#include "lifecycletrace.hh"
 
 #include <QtCore/QUrl>
 #include <QtCore/QCoreApplication>
@@ -104,13 +105,17 @@ void QMLUtils::apiPost(const QString &address, const QString &json,
     if (!user.isEmpty())
         request.setRawHeader("Authorization", "Basic " + (user + QLatin1Char(':') + password).toUtf8().toBase64());
 
+    FelisTrace::event("api-start");
     QNetworkReply *reply = m_apiManager->post(request, json.toUtf8());
     QTimer::singleShot(30000, reply, [reply]() {
-        if (reply->isRunning())
+        if (reply->isRunning()) {
+            FelisTrace::event("api-timeout");
             reply->abort();
+        }
     });
     connect(reply, &QNetworkReply::finished, this, [reply, callback]() mutable {
         const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        FelisTrace::event("api-finished", status, int(reply->error()));
         const QString contentType = reply->header(QNetworkRequest::ContentTypeHeader).toString();
         QString body;
         QString error;

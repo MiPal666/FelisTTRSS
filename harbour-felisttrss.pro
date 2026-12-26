@@ -77,7 +77,8 @@ RESOURCES += \
 HEADERS += \
     settings.hh \
     mynetworkmanager.hh \
-    qmlutils.hh
+    qmlutils.hh \
+    lifecycletrace.hh
 
 SOURCES += main.cpp \
     settings.cpp \

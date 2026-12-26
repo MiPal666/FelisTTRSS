@@ -21,6 +21,11 @@
 #include <QtCore/QDebug>
 #include <QtCore/QScopedPointer>
 #include <QtCore/QTranslator>
+#include <QtCore/QEvent>
+#include <QtCore/QTimer>
+#include <QtGui/QWindow>
+#include <QtGui/QPlatformSurfaceEvent>
+#include "lifecycletrace.hh"
 #include <QtGui/QGuiApplication>
 #include <QtQuick/QQuickView>
 #include <QtQml/QQmlContext>
@@ -31,6 +36,39 @@
 #include "settings.hh"
 #include "qmlutils.hh"
 #include "mynetworkmanager.hh"
+
+namespace {
+class WindowTrace : public QObject {
+public:
+    explicit WindowTrace(QObject *parent = nullptr) : QObject(parent) {}
+    QWindow *mainWindow = nullptr;
+protected:
+    bool eventFilter(QObject *object, QEvent *event) override {
+        QWindow *window = qobject_cast<QWindow *>(object);
+        if (!window)
+            return false;
+        const int role = window == mainWindow ? 1 : 0;
+        switch (event->type()) {
+        case QEvent::Show:
+            FelisTrace::event("window-show", role, int(window->visibility()), int(window->isExposed()));
+            break;
+        case QEvent::Hide:
+            FelisTrace::event("window-hide", role, int(window->visibility()), int(window->isExposed()));
+            break;
+        case QEvent::Close:
+            FelisTrace::event("window-close-event", role, int(window->visibility()), int(window->isExposed()));
+            break;
+        case QEvent::PlatformSurface:
+            FelisTrace::event("window-surface", role,
+                int(static_cast<QPlatformSurfaceEvent *>(event)->surfaceEventType()));
+            break;
+        default:
+            break;
+        }
+        return false; // diagnostic observer only
+    }
+};
+}
 
 Q_DECL_EXPORT int main(int argc, char *argv[])
 {
@@ -58,13 +96,31 @@ Q_DECL_EXPORT int main(int argc, char *argv[])
         qWarning("FelisTTRSS: cannot prepare private application directory");
         return 1;
     }
+    FelisTrace::event("process-start");
     QLockFile profileLock(dataPath + QStringLiteral("/felisttrss-profile.lock"));
     profileLock.setStaleLockTime(0);
     if (!profileLock.tryLock(0)) {
+        FelisTrace::event("profile-lock-denied");
         qWarning("FelisTTRSS: another application instance owns the profile");
         return 1;
     }
+    FelisTrace::event("profile-lock-acquired");
     QMLUtils::instance()->prepareWebEngineProfileRecovery();
+    FelisTrace::event("profile-recovery-returned");
+    WindowTrace trace;
+    app->installEventFilter(&trace);
+    QObject::connect(app.data(), &QGuiApplication::applicationStateChanged,
+                     app.data(), [](Qt::ApplicationState state) {
+        FelisTrace::event("app-state", int(state));
+    });
+    QObject::connect(app.data(), &QGuiApplication::focusWindowChanged,
+                     app.data(), [](QWindow *window) {
+        FelisTrace::event("focus-window", window ? 1 : 0);
+    });
+    QObject::connect(app.data(), &QCoreApplication::aboutToQuit,
+                     app.data(), []() { FelisTrace::event("about-to-quit"); });
+    QObject::connect(app.data(), &QGuiApplication::lastWindowClosed,
+                     app.data(), []() { FelisTrace::event("last-window-closed"); });
     QObject::connect(app.data(), &QCoreApplication::aboutToQuit,
                      QMLUtils::instance(), &QMLUtils::markStartupSuccessful);
 
@@ -74,14 +130,35 @@ Q_DECL_EXPORT int main(int argc, char *argv[])
         app->installTranslator(&translator);
 
     QQuickView *viewer = SailfishApp::createView();
+    trace.mainWindow = viewer;
+    FelisTrace::event("main-view-created");
+    QObject::connect(viewer, &QWindow::visibilityChanged, viewer,
+                     [viewer](QWindow::Visibility visibility) {
+        FelisTrace::event("main-visibility", int(visibility), int(viewer->isExposed()));
+    });
+    QObject::connect(viewer, &QWindow::activeChanged, viewer, [viewer]() {
+        FelisTrace::event("main-active", int(viewer->isActive()));
+    });
+    QObject::connect(viewer, &QQuickView::statusChanged, viewer,
+                     [](QQuickView::Status status) {
+        FelisTrace::event("qml-status", int(status));
+    });
     viewer->engine()->setNetworkAccessManagerFactory(MyNetworkManager::instance());
     viewer->rootContext()->setContextProperty("network", MyNetworkManager::instance());
     viewer->rootContext()->setContextProperty("APP_VERSION", app->applicationVersion());
     viewer->rootContext()->setContextProperty("QMLUtils", QMLUtils::instance());
     viewer->rootContext()->setContextProperty("settings", Settings::instance());
 
+    FelisTrace::event("set-source-begin");
     viewer->setSource(SailfishApp::pathTo("qml/sailfish/harbour-felisttrss.qml"));
+    FelisTrace::event("set-source-end", int(viewer->status()));
     viewer->show();
-
-    return app->exec();
+    FelisTrace::event("show-returned", int(viewer->isVisible()), int(viewer->isExposed()));
+    QTimer::singleShot(0, viewer, [viewer]() {
+        FelisTrace::event("event-loop-ready", int(viewer->isVisible()), int(viewer->isExposed()));
+    });
+    const int result = app->exec();
+    FelisTrace::event("event-loop-returned", result);
+    app->removeEventFilter(&trace);
+    return result;
 }

@@ -31,6 +31,7 @@
 #endif
 
 #include "mynetworkmanager.hh"
+#include "lifecycletrace.hh"
 
 QScopedPointer<MyNetworkManager> MyNetworkManager::m_instance(0);
 
@@ -51,6 +52,13 @@ QNetworkAccessManager* MyNetworkManager::createApiManager(QObject *parent) {
 
 QNetworkAccessManager* MyNetworkManager::createManager(QObject *parent, bool useCache) {
     QNetworkAccessManager *nam = new MyNetworkAccessManager(parent);
+#ifndef QT_NO_BEARERMANAGEMENT
+    FelisTrace::event("network-manager", int(useCache), int(nam->networkAccessible()));
+    connect(nam, &QNetworkAccessManager::networkAccessibleChanged, nam,
+            [useCache](QNetworkAccessManager::NetworkAccessibility state) {
+        FelisTrace::event("network-accessibility", int(useCache), int(state));
+    });
+#endif
 
     connect(nam, SIGNAL(sslErrors(QNetworkReply*,QList<QSslError>)), this, SLOT(onSslErrors(QNetworkReply*,QList<QSslError>)));
     connect(nam, SIGNAL(finished(QNetworkReply*)), this, SLOT(onReplyFinished(QNetworkReply*)));
